@@ -1,0 +1,23 @@
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-m);
+  margin: 0 var(--space-s) var(--space-s);
+  padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-l);
+  background: var(--color-toast);
+  color: var(--color-on-toast);
+  border-radius: var(--radius-card);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+  font-size: var(--font-subhead);
+}
+
+.action {
+  min-height: var(--hit);
+  padding: 0 var(--space-m);
+  border: none;
+  background: none;
+  color: var(--color-toast-action);
+  font-weight: 700;
+  cursor: pointer;
+}

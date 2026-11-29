@@ -16,7 +16,8 @@ export default defineConfig({
   plugins: [
     solid(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // A new version waits until "Update" is tapped (UpdateBanner), rather than swapping under an open form.
+      registerType: 'prompt',
       manifest: {
         name: 'Tracker',
         short_name: 'Tracker',

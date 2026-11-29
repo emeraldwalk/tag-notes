@@ -1,6 +1,7 @@
 import { Navigate, Route, Router } from '@solidjs/router'
 import type { JSX } from 'solid-js'
 import BottomNav from './components/BottomNav'
+import UpdateBanner from './components/UpdateBanner'
 import Food from './routes/Food'
 import FoodHistory from './routes/FoodHistory'
 import Inbox from './routes/Inbox'
@@ -16,6 +17,7 @@ function Shell(props: { children?: JSX.Element }) {
   return (
     <div class={styles.shell}>
       <main class={styles.content}>{props.children}</main>
+      <UpdateBanner />
       <BottomNav />
     </div>
   )
