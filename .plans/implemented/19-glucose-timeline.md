@@ -126,7 +126,7 @@ so they're easy to tune.
 
 ### Tab
 
-Add **Glucose** to `TABS` in `BottomNav.tsx` (between Meds and Settings, with a simple line-graph icon). That makes six
+Add **Glucose** to `TABS` in `BottomNav.tsx` (between Food and Meds, with a simple line-graph icon; first placed after Meds, moved 2026-11-29). That makes six
 tabs. If they don't fit at iPhone width, move Glucose to a nav-bar button on Food instead and note it here.
 
 ## Concept boundaries
