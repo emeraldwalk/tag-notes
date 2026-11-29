@@ -1,0 +1,68 @@
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.range {
+  fill: var(--color-glucose-range);
+}
+
+.grid {
+  stroke: var(--color-separator);
+  stroke-width: 0.5;
+}
+
+.axis {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.yLabel,
+.xLabel,
+.laneLabel,
+.mealLabel {
+  font-size: 10px;
+  fill: var(--color-secondary);
+  dominant-baseline: middle;
+}
+
+.yLabel {
+  text-anchor: end;
+}
+
+.xLabel {
+  text-anchor: middle;
+}
+
+.laneLabel {
+  font-size: 8px;
+}
+
+.curve {
+  fill: none;
+  stroke: var(--color-glucose);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.mealLine {
+  stroke: var(--color-food);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  opacity: 0.7;
+}
+
+.meal {
+  fill: var(--color-food);
+}
+
+.mealLabel {
+  fill: var(--color-food);
+  font-weight: 600;
+}
+
+.dose {
+  fill: var(--color-dose);
+}

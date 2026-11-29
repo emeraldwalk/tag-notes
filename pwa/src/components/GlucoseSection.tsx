@@ -1,11 +1,10 @@
 import { createResource, Show } from 'solid-js';
 import { getGlucoseStatus } from '../lib/account';
 import { errorMessage } from '../lib/api';
+import { trendArrow } from '../lib/glucose/trend';
 import GlucoseImport from './GlucoseImport';
 import Message from './Message';
 import styles from './GlucoseSection.module.css';
-
-const ARROWS: Record<number, string> = { 1: '↓', 2: '↘', 3: '→', 4: '↗', 5: '↑' };
 
 const when = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'never';
@@ -25,7 +24,7 @@ function GlucoseSection() {
               <Show when={s().lastReading} fallback="No readings yet">
                 {(r) => (
                   <>
-                    {r().mgDl} mg/dL {r().trend ? (ARROWS[r().trend!] ?? '') : ''}{' '}
+                    {r().mgDl} mg/dL {trendArrow(r().trend)}{' '}
                     <span class={styles.dim}>at {when(r().ts)}</span>
                   </>
                 )}

@@ -26,6 +26,10 @@
   --color-warning-border: #f0d77a;
   --color-warning-text: #8a6d00;
   --color-backdrop: rgb(0 0 0 / 0.35);
+  --color-glucose: var(--color-accent); /* the glucose curve */
+  --color-glucose-range: rgb(52 199 89 / 0.14); /* 70–180 band */
+  --color-food: #ff9500; /* systemOrange: meal markers */
+  --color-dose: #af52de; /* systemPurple: dose markers */
 
   --font-body: 1rem;
   --font-callout: 0.95rem;
@@ -77,6 +81,9 @@
     --color-warning-border: #6b5a00;
     --color-warning-text: #ffd60a;
     --color-backdrop: rgb(0 0 0 / 0.55);
+    --color-glucose-range: rgb(48 209 88 / 0.16);
+    --color-food: #ff9f0a;
+    --color-dose: #bf5af2;
   }
 }
 

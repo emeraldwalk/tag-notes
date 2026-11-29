@@ -1,0 +1,63 @@
+.dayPicker {
+  display: grid;
+  grid-template-columns: var(--hit) 1fr var(--hit);
+  align-items: center;
+  padding: 0 var(--space-l);
+}
+
+.dayButton {
+  height: var(--hit);
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font-size: var(--font-large-title);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dayButton:disabled {
+  color: var(--color-tertiary);
+  cursor: default;
+}
+
+.dayLabel {
+  text-align: center;
+  font-size: var(--font-title);
+  font-weight: 600;
+}
+
+.summary {
+  display: grid;
+  gap: var(--space-xs);
+  padding: 0 var(--space-l);
+}
+
+.latest {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-s);
+}
+
+.latestValue {
+  font-size: var(--font-large-title);
+  font-weight: 700;
+}
+
+.latestUnit,
+.stats {
+  font-size: var(--font-subhead);
+  color: var(--color-secondary);
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-m);
+}
+
+.chartCard {
+  margin: 0 var(--space-l);
+  padding: var(--space-s);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}

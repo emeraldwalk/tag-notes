@@ -5,6 +5,7 @@ import Food from './routes/Food'
 import FoodHistory from './routes/FoodHistory'
 import Inbox from './routes/Inbox'
 import Meds from './routes/Meds'
+import Glucose from './routes/Glucose'
 import NoteCreate from './routes/NoteCreate'
 import NoteEditor from './routes/NoteEditor'
 import NoteHistory from './routes/NoteHistory'
@@ -36,6 +37,7 @@ function App() {
       <Route path="/meds" component={Meds} />
       {/* History is part of the Meds tab now. */}
       <Route path="/meds/history" component={() => <Navigate href="/meds" />} />
+      <Route path="/glucose" component={Glucose} />
       <Route path="/settings" component={Settings} />
     </Router>
   )

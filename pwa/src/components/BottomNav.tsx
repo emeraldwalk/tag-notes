@@ -57,6 +57,11 @@ const TABS: Tab[] = [
     ),
   },
   {
+    href: '/glucose',
+    label: 'Glucose',
+    icon: () => <polyline points="2 15 6 11 10 14 14 6 18 10 22 8" />,
+  },
+  {
     href: '/settings',
     label: 'Settings',
     icon: () => (

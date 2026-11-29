@@ -1,12 +1,23 @@
 # 19 — Glucose timeline
 
-- [ ] `pwa/src/lib/glucose/timeline.ts`: a day's readings deduplicated into one series; meals grouped and their
+- [x] `pwa/src/lib/glucose/timeline.ts`: a day's readings deduplicated into one series; meals grouped and their
       glucose response worked out; tests
-- [ ] `getGlucose(from, to)` client for `GET /api/glucose`
-- [ ] `/glucose` route: day picker, glucose curve (inline SVG) with food and dose markers, meal responses below
-- [ ] A **Glucose** tab in `BottomNav`
-- [ ] `npm run check`
+- [x] `getGlucose(from, to)` client for `GET /api/glucose`
+- [x] `/glucose` route: day picker, glucose curve (inline SVG) with food and dose markers, meal responses below
+- [x] A **Glucose** tab in `BottomNav`
+- [x] `npm run check`
 - [ ] Owner: push; check a few days against the Libre app; check `wrangler tail` CPU on `GET /api/glucose`
+
+## Implementation notes (2026-11-29)
+
+- **Dedupe is by closeness, not 5-minute slots.** `toSeries` keeps the better of two readings less than 2 min apart
+  (`DUPLICATE_WINDOW_MS`). LibreLinkUp's seconds-precision time and the CSV's minute-precision time can fall either
+  side of a slot boundary, and fixed slots would keep both.
+- Files: `pwa/src/lib/glucose/{api,timeline,trend}.ts`, `timeline.test.ts`, `pwa/src/components/GlucoseChart.tsx`,
+  `pwa/src/routes/Glucose.tsx`. `GlucoseSection` now uses the shared `trendArrow`.
+- New design tokens in `index.css`: `--color-glucose`, `--color-glucose-range`, `--color-food`, `--color-dose`.
+- **Six tabs fit at 390 px** (checked in Chromium with mocked data, light and dark), so Glucose is a tab.
+- Meal and medicine rows use `ListRow`. Medicine rows link to Meds, and meal rows aren't links.
 
 ## Goal
 
