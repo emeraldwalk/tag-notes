@@ -349,9 +349,7 @@ function Food() {
       <Show when={recentFoods().length > 0}>
         <section class={styles.recentSection}>
           <h2 class={styles.sectionTitle}>Recent foods</h2>
-          <div class={styles.recentSearch}>
-            <SearchField label="Search recent foods" placeholder="Search recent foods" value={recentQuery()} onInput={setRecentQuery} />
-          </div>
+          <SearchField label="Search recent foods" placeholder="Search recent foods" value={recentQuery()} onInput={setRecentQuery} />
           <Show when={shownRecent().length === 0}>
             <EmptyState>No recent foods match “{recentQuery().trim()}”.</EmptyState>
           </Show>
