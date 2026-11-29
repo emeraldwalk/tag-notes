@@ -66,3 +66,9 @@
 .dose {
   fill: var(--color-dose);
 }
+
+/* Now, on today's chart (like Calendar's current-time line). */
+.now {
+  stroke: var(--color-danger);
+  stroke-width: 1;
+}

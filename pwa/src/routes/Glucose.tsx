@@ -1,5 +1,5 @@
 import { useSearchParams } from '@solidjs/router';
-import { createMemo, createResource, For, Show } from 'solid-js';
+import { createMemo, createResource, createSignal, For, onCleanup, Show } from 'solid-js';
 import EmptyState from '../components/EmptyState';
 import GlucoseChart from '../components/GlucoseChart';
 import ListRow from '../components/ListRow';
@@ -67,6 +67,10 @@ function Glucose() {
     setSearch({ day: next === today ? undefined : next });
   };
   const stats = createMemo(() => data()?.stats);
+  /** The now line on today's chart, moved every minute. */
+  const [now, setNow] = createSignal(Date.now());
+  const timer = setInterval(() => setNow(Date.now()), 60_000);
+  onCleanup(() => clearInterval(timer));
 
   return (
     <Page title="Glucose" large>
@@ -110,7 +114,7 @@ function Glucose() {
                 </Show>
               </div>
               <div class={styles.chartCard}>
-                <GlucoseChart series={d().series} start={d().start} end={d().end} meals={d().meals} doses={d().doses} />
+                <GlucoseChart series={d().series} start={d().start} end={d().end} meals={d().meals} doses={d().doses} now={isToday() ? now() : undefined} />
               </div>
             </Show>
 

@@ -10,6 +10,8 @@ export interface GlucoseChartProps {
   end: number;
   meals: Meal[];
   doses: Dose[];
+  /** Today: the current time in ms, drawn as a vertical line. */
+  now?: number;
 }
 
 const W = 360;
@@ -108,6 +110,9 @@ function GlucoseChart(props: GlucoseChartProps) {
           </>
         )}
       </For>
+      <Show when={props.now !== undefined && props.now >= props.start && props.now < props.end}>
+        <line class={styles.now} x1={x(props.now!)} x2={x(props.now!)} y1={TOP} y2={axisY} />
+      </Show>
       <For each={paths()}>{(d) => <path class={styles.curve} d={d} />}</For>
       <For each={doseMarks()}>
         {(m) => (
