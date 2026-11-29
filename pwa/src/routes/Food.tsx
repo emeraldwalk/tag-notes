@@ -5,8 +5,10 @@ import Field from '../components/Field';
 import ListSection from '../components/ListSection';
 import Message from '../components/Message';
 import NavButton from '../components/NavButton';
+import SearchField from '../components/SearchField';
 import Page from '../components/Page';
 import { errorMessage } from '../lib/api';
+import { filterFoodsByName } from '../lib/foods/search';
 import { foodStore } from '../lib/foods/store-instance';
 import { DEFAULT_FOOD_TARGETS, getFoodTargets, todayDateKey } from '../lib/foods/targets';
 import { entryWhen, formatEatenAt, timeInputValue } from '../lib/foods/time';
@@ -43,6 +45,8 @@ const newForm = (): FormState => ({ ...EMPTY_FORM, day: todayDateKey(), time: ti
 function Food() {
   const [todayEntries, setTodayEntries] = createSignal<FoodEntry[]>([]);
   const [recentFoods, setRecentFoods] = createSignal<FoodEntry[]>([]);
+  const [recentQuery, setRecentQuery] = createSignal('');
+  const shownRecent = createMemo(() => filterFoodsByName(recentFoods(), recentQuery()));
   const [targets, setTargets] = createSignal(DEFAULT_FOOD_TARGETS);
   const [form, setForm] = createSignal<FormState>(newForm());
   const [editingId, setEditingId] = createSignal<string | undefined>();
@@ -345,8 +349,14 @@ function Food() {
       <Show when={recentFoods().length > 0}>
         <section class={styles.recentSection}>
           <h2 class={styles.sectionTitle}>Recent foods</h2>
+          <div class={styles.recentSearch}>
+            <SearchField label="Search recent foods" placeholder="Search recent foods" value={recentQuery()} onInput={setRecentQuery} />
+          </div>
+          <Show when={shownRecent().length === 0}>
+            <EmptyState>No recent foods match “{recentQuery().trim()}”.</EmptyState>
+          </Show>
           <div class={styles.recentList}>
-            <For each={recentFoods()}>
+            <For each={shownRecent()}>
               {(entry) => (
                 <button type="button" class={styles.recentChip} onClick={() => handleSelectRecent(entry)}>
                   {entry.name}

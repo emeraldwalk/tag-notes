@@ -4,6 +4,7 @@ import EmptyState from '../components/EmptyState';
 import GlucoseChart from '../components/GlucoseChart';
 import ListRow from '../components/ListRow';
 import ListSection from '../components/ListSection';
+import MealRow from '../components/MealRow';
 import Message from '../components/Message';
 import Page from '../components/Page';
 import { errorMessage } from '../lib/api';
@@ -119,16 +120,8 @@ function Glucose() {
             </Show>
 
             <Show when={d().responses.length > 0}>
-              <ListSection title="Meals" footer="Glucose when you ate → the peak in the next 2 hours, and the reading at 2 hours.">
-                <For each={d().responses}>
-                  {(r) => (
-                    <ListRow
-                      title={r.meal.foods.map((f) => f.name).join(', ')}
-                      detail={`${clock(r.meal.start)} · ${Math.round(r.meal.carbs)} g carbs`}
-                      subtitle={responseLine(r)}
-                    />
-                  )}
-                </For>
+              <ListSection title="Meals" footer="Glucose when you ate → the peak in the next 2 hours, and the reading at 2 hours. Tap a meal for its foods.">
+                <For each={d().responses}>{(r) => <MealRow response={r} summary={responseLine(r)} />}</For>
               </ListSection>
             </Show>
 
