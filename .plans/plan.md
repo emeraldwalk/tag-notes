@@ -56,6 +56,8 @@ Implement in this order, on `main`.
 | # | Plan | Depends on | Needs from the owner |
 | - | ---- | ---------- | -------------------- |
 | 10 | [Parse agent](pending/10-parse-agent.md) | 9 ✅, 16 ✅ | Push; compare models on real entries in Settings → Parser and set `PARSE_MODEL`; neurons and CPU checks |
+| 18 | [Food entry date](pending/18-food-entry-date.md) | — | Push; log a meal on an earlier day |
+| 19 | [Glucose timeline](pending/19-glucose-timeline.md) | 18 (soft: works without it, older meals just lack times) | Push; compare a few days with the Libre app; CPU check |
 
 ## Not Ready
 
@@ -64,7 +66,7 @@ Implement in this order, on `main`.
 | 11 | Food library | Only if plan 10's matching on logged food names isn't enough: saved foods with aliases and a default serving, seeded from history, edited in Settings. No external lookup (owner, 2026-11-25) | 10, and a need seen in use |
 | 12 | Kitchen voice | HA custom sentences + `rest_command` posting raw text to plan 9's route; docs for the HA side | 9; family-mail dash-10 phase 1 live |
 | 13 | Health ingest | Shortcuts automation → sample ingest route; `export.zip` backfill parsed in the browser | 8; confirm Shortcuts can read the sample types needed |
-| 15 | Reports | Daily timeline overlay, per-meal glucose response, sleep / exercise correlations, medicine timing | 10, 13, 14 ✅, 16 ✅, 17 ✅ |
+| 15 | Reports | Across many days: average response per food, sleep / exercise correlations, medicine timing (the daily timeline and per-meal response moved to plan 19) | 13, 19 |
 
 ## Model options for plan 10
 
