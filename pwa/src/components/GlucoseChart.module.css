@@ -1,7 +1,28 @@
+.wrap {
+  position: relative;
+}
+
 .chart {
   display: block;
   width: 100%;
   height: auto;
+  /* The page keeps vertical scrolling; pinch and horizontal drags come to the chart. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.reset {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: var(--space-xs) var(--space-s);
+  border: none;
+  border-radius: var(--radius-control);
+  background: var(--color-fill);
+  color: var(--color-accent);
+  font-size: var(--font-caption);
+  cursor: pointer;
 }
 
 .range {
