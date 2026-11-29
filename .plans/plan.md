@@ -56,7 +56,6 @@ Implement in this order, on `main`.
 | # | Plan | Depends on | Needs from the owner |
 | - | ---- | ---------- | -------------------- |
 | 10 | [Parse agent](pending/10-parse-agent.md) | 9 ✅, 16 ✅ | Push; compare models on real entries in Settings → Parser and set `PARSE_MODEL`; neurons and CPU checks |
-| 18 | [Food entry date](pending/18-food-entry-date.md) | — | Push; log a meal on an earlier day |
 | 19 | [Glucose timeline](pending/19-glucose-timeline.md) | 18 (soft: works without it, older meals just lack times) | Push; compare a few days with the Libre app; CPU check |
 
 ## Not Ready
@@ -116,6 +115,7 @@ model id, API key), never hard-coded, and each proposal records the model that p
 | 16 | [Medicine log](implemented/16-medicine-log.md) | ✅ Done; live, medicines added and `meds` notes converted (2026-11-25) |
 | 9 | [Raw entries + ingest](implemented/09-raw-entries-ingest.md) | ✅ Done; owner still to push, add a "Siri" capture token and build the Shortcut |
 | 17 | [Glucose CSV backfill](implemented/17-glucose-csv-backfill.md) | ✅ Done; LibreView history imported, 2–3 ms CPU per 500 readings (2026-11-25) |
+| 18 | [Food entry date](implemented/18-food-entry-date.md) | ✅ Done; owner still to log a meal on an earlier day |
 
 The food log (Food, Food History, targets in Settings, editing an entry, serving size, the Refresh app button) was
 built without a plan and is on `main` (PRs #2–#5, and the `claude/gifted-pasteur-ok1yl7` merge on 2026-11-24).

@@ -9,7 +9,8 @@ import Page from '../components/Page';
 import { errorMessage } from '../lib/api';
 import { foodStore } from '../lib/foods/store-instance';
 import { DEFAULT_FOOD_TARGETS, getFoodTargets, todayDateKey } from '../lib/foods/targets';
-import { eatenAtFrom, eatenDay, formatEatenAt, timeInputValue } from '../lib/foods/time';
+import { entryWhen, formatEatenAt, timeInputValue } from '../lib/foods/time';
+import { formatDay } from '../lib/meds/time';
 import type { FoodEntry, FoodInput } from '../lib/foods/types';
 import styles from './Food.module.css';
 
@@ -20,6 +21,8 @@ interface FormState {
   calories: string;
   carbs: string;
   quantity: string;
+  /** YYYY-MM-DD local: the day it was eaten (and counts towards). */
+  day: string;
   /** HH:mm local; "" = unknown. */
   time: string;
 }
@@ -31,10 +34,11 @@ const EMPTY_FORM: FormState = {
   calories: '',
   carbs: '',
   quantity: '1',
+  day: '',
   time: '',
 };
 
-const newForm = (): FormState => ({ ...EMPTY_FORM, time: timeInputValue(new Date()) });
+const newForm = (): FormState => ({ ...EMPTY_FORM, day: todayDateKey(), time: timeInputValue(new Date()) });
 
 function Food() {
   const [todayEntries, setTodayEntries] = createSignal<FoodEntry[]>([]);
@@ -42,12 +46,14 @@ function Food() {
   const [targets, setTargets] = createSignal(DEFAULT_FOOD_TARGETS);
   const [form, setForm] = createSignal<FormState>(newForm());
   const [editingId, setEditingId] = createSignal<string | undefined>();
-  /** The entry being edited, as loaded (its date and time are kept unless the time is changed). */
+  /** The entry being edited, as loaded (its date and time are kept unless the Date or Time field is changed). */
   const [editing, setEditing] = createSignal<FoodEntry | undefined>();
-  /** Whether the time field was changed by hand; untouched on a new entry means "now" at save. */
-  const [timeTouched, setTimeTouched] = createSignal(false);
+  /** Whether the Date or Time field was changed by hand; untouched on a new entry means "now" at save. */
+  const [whenTouched, setWhenTouched] = createSignal(false);
   const [saving, setSaving] = createSignal(false);
   const [error, setError] = createSignal<string | undefined>();
+  /** "Saved to Tue, Nov 24" after saving to a day other than today (that entry isn't in the Today list). */
+  const [savedNote, setSavedNote] = createSignal<string | undefined>();
   let formRef: HTMLFormElement | undefined;
 
   const refresh = async () => {
@@ -66,9 +72,11 @@ function Food() {
   onMount(() => {
     getFoodTargets().then(setTargets, (err) => setError(errorMessage(err)));
     void refresh();
-    // Keep the default time current while the page stays open.
+    // Keep the default day and time current while the page stays open.
     const timer = setInterval(() => {
-      if (!editingId() && !timeTouched()) setForm((current) => ({ ...current, time: timeInputValue(new Date()) }));
+      if (!editingId() && !whenTouched()) {
+        setForm((current) => ({ ...current, day: todayDateKey(), time: timeInputValue(new Date()) }));
+      }
     }, 30_000);
     onCleanup(() => clearInterval(timer));
   });
@@ -88,24 +96,28 @@ function Food() {
   const remainingCalories = createMemo(() => Math.round(targets().calories - totals().calories));
 
   const updateField = (field: keyof FormState, value: string) => {
-    if (field === 'time') setTimeTouched(true);
+    if (field === 'time' || field === 'day') setWhenTouched(true);
+    setSavedNote(undefined);
     setForm((current) => ({ ...current, [field]: value }));
   };
 
   const resetForm = () => {
     setEditingId(undefined);
     setEditing(undefined);
-    setTimeTouched(false);
+    setWhenTouched(false);
     setForm(newForm());
   };
 
   const handleSelectRecent = (entry: FoodEntry) => {
-    // Leaving an edit: the time goes back to "now".
-    const time = editingId() ? timeInputValue(new Date()) : form().time;
-    if (editingId()) setTimeTouched(false);
+    // Leaving an edit: the day and time go back to "now"; otherwise the chosen ones stay.
+    const leaving = Boolean(editingId());
+    const { day, time } = leaving ? newForm() : form();
+    if (leaving) setWhenTouched(false);
     setEditingId(undefined);
     setEditing(undefined);
+    setSavedNote(undefined);
     setForm({
+      day,
       time,
       name: entry.name,
       servingSize: entry.servingSize ?? '',
@@ -121,8 +133,10 @@ function Food() {
     formRef?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     setEditingId(entry.id);
     setEditing(entry);
-    setTimeTouched(false);
+    setWhenTouched(false);
+    setSavedNote(undefined);
     setForm({
+      day: entry.date,
       name: entry.name,
       servingSize: entry.servingSize ?? '',
       protein: String(entry.protein),
@@ -137,22 +151,23 @@ function Food() {
     resetForm();
   };
 
-  /**
-   * `eatenAt` to save. New entry: now, or today at the typed time. Editing: the entry's own time unless the field
-   * was changed; a changed time stays on the day the entry was eaten (or its `date` if that was unknown).
-   */
-  const eatenAtToSave = (current: FormState): string | undefined => {
-    const entry = editing();
-    if (!entry) return timeTouched() ? eatenAtFrom(todayDateKey(), current.time) : new Date().toISOString();
-    if (!timeTouched()) return entry.eatenAt;
-    return eatenAtFrom(entry.eatenAt ? eatenDay(entry.eatenAt) : entry.date, current.time);
-  };
-
   const handleSubmit = async (event: Event) => {
     event.preventDefault();
     const current = form();
     const name = current.name.trim();
     if (!name) return;
+
+    const when = entryWhen({
+      day: current.day,
+      time: current.time,
+      touched: whenTouched(),
+      editing: editing(),
+      now: new Date(),
+    });
+    if ('error' in when) {
+      setError(when.error);
+      return;
+    }
 
     const servingSize = current.servingSize.trim();
     const record: FoodInput = {
@@ -162,13 +177,13 @@ function Food() {
       protein: Number(current.protein) || 0,
       calories: Number(current.calories) || 0,
       carbs: Number(current.carbs) || 0,
-      // The day it counts towards: kept when editing, today for a new entry.
-      date: editing()?.date ?? todayDateKey(),
-      eatenAt: eatenAtToSave(current),
+      date: when.date,
+      eatenAt: when.eatenAt,
     };
 
     setSaving(true);
     setError(undefined);
+    setSavedNote(undefined);
     try {
       const id = editingId();
       if (id) {
@@ -185,6 +200,7 @@ function Food() {
     }
 
     resetForm();
+    if (when.date !== todayDateKey()) setSavedNote(`Saved to ${formatDay(when.date)}`);
     await refresh();
   };
 
@@ -293,22 +309,26 @@ function Food() {
               />
             </Field>
           </div>
+          <Field label="Servings">
+            <input
+              type="text"
+              inputmode="decimal"
+              pattern="[0-9]*\.?[0-9]*"
+              placeholder="1"
+              value={form().quantity}
+              onInput={(event) => updateField('quantity', event.currentTarget.value)}
+            />
+          </Field>
           <div class={styles.grid2}>
-            <Field label="Servings">
-              <input
-                type="text"
-                inputmode="decimal"
-                pattern="[0-9]*\.?[0-9]*"
-                placeholder="1"
-                value={form().quantity}
-                onInput={(event) => updateField('quantity', event.currentTarget.value)}
-              />
+            <Field label="Date">
+              <input type="date" max={todayDateKey()} value={form().day} onInput={(event) => updateField('day', event.currentTarget.value)} />
             </Field>
             <Field label="Time eaten">
               <input type="time" value={form().time} onInput={(event) => updateField('time', event.currentTarget.value)} />
             </Field>
           </div>
           <Message kind="error" text={error()} />
+          <Message kind="success" text={savedNote()} />
           <div class={styles.formActions}>
             <Show when={editingId()}>
               <Button variant="gray" onClick={handleCancelEdit}>

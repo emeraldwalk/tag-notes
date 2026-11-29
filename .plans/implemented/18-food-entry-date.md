@@ -1,12 +1,20 @@
 # 18 — Food entry date
 
-- [ ] Food form: a **Date** field beside **Time eaten**, for new entries and edits
-- [ ] Saving: `date` and `eatenAt` come from the two fields, on the same local day
-- [ ] A new entry can't be saved with the time cleared
-- [ ] Saved to another day: say so, since the entry leaves the Today list
-- [ ] Tests for the date + time → `eatenAt` rules (`pwa/src/lib/foods/time.test.ts`)
-- [ ] `npm run check`
+- [x] Food form: a **Date** field beside **Time eaten**, for new entries and edits
+- [x] Saving: `date` and `eatenAt` come from the two fields, on the same local day
+- [x] A new entry can't be saved with the time cleared
+- [x] Saved to another day: say so, since the entry leaves the Today list
+- [x] Tests for the date + time → `eatenAt` rules (`pwa/src/lib/foods/time.test.ts`)
+- [x] `npm run check`
 - [ ] Owner: push; log yesterday's dinner, and move an entry to another day
+
+## Implementation notes (2026-11-29)
+
+- The rules in the Saving table are `entryWhen` in `pwa/src/lib/foods/time.ts`, so the form only gathers fields. It
+  also refuses a cleared Date field and a future day typed past the picker's `max`.
+- Servings now has its own row, and Date and Time eaten share the two-column row.
+- One "touched" flag covers both fields (`whenTouched`, was `timeTouched`). Changing either recomputes both `date`
+  and `eatenAt`.
 
 ## Goal
 
