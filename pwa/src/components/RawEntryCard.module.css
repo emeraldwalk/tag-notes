@@ -12,6 +12,20 @@
   overflow-wrap: anywhere;
 }
 
+.original {
+  font-size: var(--font-footnote);
+  color: var(--color-secondary);
+}
+
+.original summary {
+  cursor: pointer;
+}
+
+.original .text {
+  margin-top: var(--space-xs);
+  color: var(--color-secondary);
+}
+
 .filed .text {
   color: var(--color-secondary);
 }

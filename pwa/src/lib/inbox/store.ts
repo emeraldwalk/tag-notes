@@ -44,6 +44,9 @@ export function createHttpInboxStore(): InboxStore {
       const body = model ? { model } : {};
       return (await api<{ entry: RawEntry }>(`${path('/raw-entries', id)}/parse`, { method: 'POST', body })).entry;
     },
+    async editText(id, text) {
+      return (await api<{ entry: RawEntry }>(`${path('/raw-entries', id)}/text`, { method: 'POST', body: { text } })).entry;
+    },
     acceptProposal(id, food, at) {
       const body: { food?: FoodNumbers; at?: string } = {};
       if (food) body.food = food;

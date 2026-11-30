@@ -1,0 +1,19 @@
+.form {
+  display: grid;
+  gap: var(--space-s);
+}
+
+.input {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  line-height: 1.4;
+  /* iOS zooms into a focused field under 16px. */
+  font-size: max(16px, 1rem);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}

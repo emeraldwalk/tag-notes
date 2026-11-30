@@ -171,7 +171,7 @@ export function createParser(db: D1Database, deps: ParseDeps) {
   }
 
   const getEntry = (userId: string, entryId: string) =>
-    db.prepare('SELECT id, text, occurred_at, received_at FROM raw_entries WHERE id = ? AND user_id = ?').bind(entryId, userId).first<EntryRow>();
+    db.prepare('SELECT id, COALESCE(edited_text, text) AS text, occurred_at, received_at FROM raw_entries WHERE id = ? AND user_id = ?').bind(entryId, userId).first<EntryRow>();
 
   /** Starts and finishes a parse in this request. */
   async function parseNow(userId: string, entryId: string, modelId = deps.defaultModel): Promise<StartResult | { ok: false; code: 'unknown_model' }> {

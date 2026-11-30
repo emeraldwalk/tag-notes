@@ -127,6 +127,14 @@ function Inbox(props: InboxProps) {
   const handleMakeNote = (entry: RawEntry) => act(entry, async () => (await inboxStore.makeNote(entry.id)).entry);
   const handleStatus = (entry: RawEntry, status: RawEntryStatus) => act(entry, () => inboxStore.setStatus(entry.id, status));
   const handleParse = (entry: RawEntry) => act(entry, () => inboxStore.parse(entry.id));
+  /** Shows the new words as being read at once; the answer brings the parse. */
+  const handleEditText = async (entry: RawEntry, text: string) => {
+    const pending: RawEntry = { ...entry, editedText: text === entry.text ? undefined : text, parse: undefined };
+    setEntries((list) => list.map((e) => (e.id === entry.id ? reading(pending) : e)));
+    await act(pending, () => inboxStore.editText(entry.id, text));
+    // On failure (the error shows above) the entry is as it was.
+    setEntries((list) => list.map((e) => (e.id === entry.id && e.parse?.runId === '' ? entry : e)));
+  };
   const handleAccept = (entry: RawEntry, proposal: Proposal, food?: FoodNumbers, at?: string) =>
     act(entry, async () => (await inboxStore.acceptProposal(proposal.id, food, at)).entry);
   const handleReject = (entry: RawEntry, proposal: Proposal) => act(entry, async () => (await inboxStore.rejectProposal(proposal.id)).entry);
@@ -177,6 +185,7 @@ function Inbox(props: InboxProps) {
                   onSetStatus={(status) => void handleStatus(entry, status)}
                   onDelete={() => handleDelete(entry)}
                   onParse={() => void handleParse(entry)}
+                  onEditText={(text) => void handleEditText(entry, text)}
                   onAccept={(proposal, food, at) => void handleAccept(entry, proposal, food, at)}
                   onReject={(proposal) => void handleReject(entry, proposal)}
                   onAcceptAll={(proposals, times) => void handleAcceptAll(entry, proposals, times)}

@@ -187,14 +187,14 @@ export function importApi(db: D1Database, timeZone: string): Hono<AppEnv> {
       return [
         db
           .prepare(
-            `INSERT INTO raw_entries (id, user_id, text, source, token_id, occurred_at, received_at, status, outcome_kind, outcome_id, updated_at)
-             VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)
-             ON CONFLICT (id) DO UPDATE SET text = excluded.text, source = excluded.source, occurred_at = excluded.occurred_at,
+            `INSERT INTO raw_entries (id, user_id, text, edited_text, source, token_id, occurred_at, received_at, status, outcome_kind, outcome_id, updated_at)
+             VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT (id) DO UPDATE SET text = excluded.text, edited_text = excluded.edited_text, source = excluded.source, occurred_at = excluded.occurred_at,
                received_at = excluded.received_at, status = excluded.status, outcome_kind = excluded.outcome_kind,
                outcome_id = excluded.outcome_id, updated_at = excluded.updated_at
              WHERE raw_entries.user_id = excluded.user_id`,
           )
-          .bind(e.id ?? crypto.randomUUID(), sub, e.text, e.source, occurredAt, toIso(e.receivedAt) ?? occurredAt, e.status,
+          .bind(e.id ?? crypto.randomUUID(), sub, e.text, e.editedText ?? null, e.source, occurredAt, toIso(e.receivedAt) ?? occurredAt, e.status,
             e.outcomeKind ?? null, e.outcomeId ?? null, toIso(e.updatedAt) ?? now),
       ];
     });

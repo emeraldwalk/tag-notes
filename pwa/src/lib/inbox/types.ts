@@ -82,7 +82,10 @@ export interface ParseTryResult {
 /** Text as received (the Inbox box, Siri, Home Assistant), word for word. `text` is never edited. */
 export interface RawEntry {
   id: string;
+  /** Verbatim, as captured; never changed. */
   text: string;
+  /** My correction of `text`, if any: what parsing and Make Note use. */
+  editedText?: string;
   /** 'app' for the Inbox box, else the capture source's (token's) name when it was posted. */
   source: string;
   occurredAt: string; // UTC ISO 8601: when it was said
@@ -114,6 +117,7 @@ export interface CreatedIngestToken {
 export interface ImportableRawEntry {
   id?: string;
   text: string;
+  editedText?: string;
   source: string;
   occurredAt: string;
   receivedAt?: string;
@@ -137,6 +141,8 @@ export interface InboxStore {
   /** Parses (or re-parses) the entry now, with a model id or the default; resolves when the run ends. */
   parse(id: string, model?: string): Promise<RawEntry>;
   /** Accepts a proposal; a `new` food needs `food`. The entry comes back with its latest parse. */
+  /** Saves my correction of the entry's text (the captured words stay) and parses it again. */
+  editText(id: string, text: string): Promise<RawEntry>;
   /** `at` (UTC ISO): when it was eaten or taken, instead of the proposal's own time. */
   acceptProposal(id: string, food?: FoodNumbers, at?: string): Promise<{ proposal: Proposal; entry: RawEntry }>;
   rejectProposal(id: string): Promise<{ proposal: Proposal; entry: RawEntry }>;

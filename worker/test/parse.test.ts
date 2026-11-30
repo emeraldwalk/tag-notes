@@ -397,6 +397,46 @@ describe('parsing', () => {
   });
 });
 
+describe('editing the text', () => {
+  const editText = (jar: Jar, id: string, text: unknown) => sendJson(h, jar, 'POST', `/api/raw-entries/${id}/text`, { text });
+
+  it('keeps the captured words, parses my correction, and uses it for a note', async () => {
+    const jar = await signIn(h, new Jar());
+    const e = await parsedEntry(jar, 'had a bagel at ate', [{ kind: 'food', name: 'Bagel', myFood: null }]);
+    expect((await editText(jar, e.id, '  ')).status).toBe(400);
+
+    h.answers = [answer([{ kind: 'food', name: 'Bagel', myFood: null, time: '2026-11-25T08:00' }])];
+    const res = await editText(jar, e.id, ' had a bagel at 8 ');
+    expect(res.status).toBe(200);
+    const entry = ((await res.json()) as { entry: Entry }).entry;
+    expect(entry).toMatchObject({ text: 'had a bagel at ate', editedText: 'had a bagel at 8', parse: { status: 'done' } });
+    expect(entry.parse!.runId).not.toBe(e.parse!.runId);
+    expect(entry.parse!.proposals).toHaveLength(1);
+    expect(h.modelCalls.at(-1)!.messages.at(-1)!.content).toContain('ENTRY:\nhad a bagel at 8');
+
+    const note = await sendJson(h, jar, 'POST', `/api/raw-entries/${e.id}/note`);
+    const noteId = ((await note.json()) as { note: { id: string } }).note.id;
+    expect(((await (await send(h, jar, `/api/notes/${noteId}`)).json()) as { note: Row }).note).toMatchObject({ rawText: 'had a bagel at 8' });
+  });
+
+  it('clears the correction when the text is back to the captured words', async () => {
+    const jar = await signIn(h, new Jar());
+    const e = await parsedEntry(jar, 'toast', [{ kind: 'note', text: 'toast' }]);
+    h.answers = [answer([]), answer([])];
+    await editText(jar, e.id, 'toast and jam');
+    const entry = ((await (await editText(jar, e.id, 'toast')).json()) as { entry: Entry }).entry;
+    expect(entry.editedText).toBeUndefined();
+  });
+
+  it('won’t edit once something from the entry is logged', async () => {
+    const jar = await signIn(h, new Jar());
+    const e = await parsedEntry(jar, 'dizzy', [{ kind: 'note', text: 'Felt dizzy' }]);
+    expect((await accept(jar, e.parse!.proposals[0]!.id)).status).toBe(200);
+    expect((await editText(jar, e.id, 'very dizzy')).status).toBe(409);
+    expect((await editText(jar, 'nope', 'x')).status).toBe(404);
+  });
+});
+
 describe('accepting and rejecting', () => {
   it('accepts a known food as an ordinary food entry at the captured time, once', async () => {
     const jar = await signIn(h, new Jar());

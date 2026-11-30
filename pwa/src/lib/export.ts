@@ -263,6 +263,10 @@ export function parseRawEntry(entry: unknown, what: string): ImportableRawEntry 
   if (typeof text !== 'string' || text.trim() === '' || text.length > MAX_RAW_ENTRY_TEXT) {
     throw invalid('text', `expected 1–${MAX_RAW_ENTRY_TEXT} characters`);
   }
+  const editedText = entry['editedText'];
+  if (editedText !== undefined && (typeof editedText !== 'string' || editedText.trim() === '' || editedText.length > MAX_RAW_ENTRY_TEXT)) {
+    throw invalid('editedText', `expected 1–${MAX_RAW_ENTRY_TEXT} characters`);
+  }
   const source = entry['source'];
   if (typeof source !== 'string' || source.trim() === '' || source.length > MAX_RAW_ENTRY_SOURCE) {
     throw invalid('source', `expected 1–${MAX_RAW_ENTRY_SOURCE} characters`);
@@ -291,6 +295,7 @@ export function parseRawEntry(entry: unknown, what: string): ImportableRawEntry 
     updatedAt: optionalString(entry['updatedAt']),
   };
   if (typeof receivedAt === 'string') result.receivedAt = receivedAt;
+  if (typeof editedText === 'string') result.editedText = editedText;
   if ((outcomeKind === 'note' || outcomeKind === 'proposals') && typeof outcomeId === 'string' && outcomeId !== '') {
     result.outcomeKind = outcomeKind;
     result.outcomeId = outcomeId;

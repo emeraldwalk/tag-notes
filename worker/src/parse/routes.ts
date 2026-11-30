@@ -10,11 +10,11 @@ import { jsonError } from '../http';
 import { type RawEntryRow, toRawEntry } from '../inbox';
 import { doseInsert } from '../meds';
 import { noteInsert } from '../notes';
-import { LATEST_RUN_SQL, type Parser, toProposal } from './run';
+import { LATEST_RUN_SQL, type Parser, STALE_RUN_MS, toProposal } from './run';
 
 const noStore = { 'Cache-Control': 'no-store' };
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const ENTRY_COLUMNS = 'id, text, source, occurred_at, received_at, status, outcome_kind, outcome_id, updated_at';
+const ENTRY_COLUMNS = 'id, text, edited_text, source, occurred_at, received_at, status, outcome_kind, outcome_id, updated_at';
 
 interface ProposalJoinRow {
   id: string;
@@ -101,6 +101,36 @@ export function parseApi(db: D1Database, parser: Parser, timeZone: string): Hono
     return c.json(result, 200, noStore);
   });
 
+  /**
+   * My correction of an entry's text, then a parse of it. The words as captured stay as they are; the same text as
+   * captured clears the correction. Not once the entry is filed, a proposal is accepted, or a parse is running.
+   */
+  app.post('/raw-entries/:id/text', async (c) => {
+    const body = await optionalBody(await c.req.text());
+    if (body instanceof Response) return body;
+    const text = typeof body.text === 'string' ? body.text.trim() : '';
+    if (text === '' || text.length > MAX_RAW_ENTRY_TEXT) return invalid(`text must be 1–${MAX_RAW_ENTRY_TEXT} characters.`);
+    const sub = c.var.session.sub;
+    const id = c.req.param('id');
+    const now = new Date();
+    const res = await db
+      .prepare(
+        `UPDATE raw_entries SET edited_text = CASE WHEN text = ?1 THEN NULL ELSE ?1 END, updated_at = ?2
+         WHERE id = ?3 AND user_id = ?4 AND outcome_kind IS NULL
+           AND NOT EXISTS (SELECT 1 FROM proposals WHERE raw_entry_id = ?3 AND status = 'accepted')
+           AND NOT EXISTS (SELECT 1 FROM parse_runs WHERE raw_entry_id = ?3 AND status = 'running' AND started_at > ?5)`,
+      )
+      .bind(text, now.toISOString(), id, sub, new Date(now.getTime() - STALE_RUN_MS).toISOString())
+      .run();
+    if (!res.meta.changes) {
+      const exists = await db.prepare('SELECT 1 FROM raw_entries WHERE id = ? AND user_id = ?').bind(id, sub).first();
+      return exists ? jsonError(409, 'already_filed') : jsonError(404, 'not_found');
+    }
+    // A failed parse stays on its run, as for Re-parse; the edit is kept either way.
+    await parser.parseNow(sub, id);
+    return c.json({ entry: await entryWithParse(sub, id) }, 200, noStore);
+  });
+
   app.post('/raw-entries/:id/parse', async (c) => {
     const body = await optionalBody(await c.req.text());
     if (body instanceof Response) return body;
@@ -161,7 +191,7 @@ export function parseApi(db: D1Database, parser: Parser, timeZone: string): Hono
       const medicine = data.medicineId
         ? await db.prepare('SELECT id FROM medicines WHERE id = ? AND user_id = ?').bind(data.medicineId, sub).first<{ id: string }>()
         : null;
-      const entry = await db.prepare('SELECT text FROM raw_entries WHERE id = ?').bind(p.raw_entry_id).first<{ text: string }>();
+      const entry = await db.prepare('SELECT COALESCE(edited_text, text) AS text FROM raw_entries WHERE id = ?').bind(p.raw_entry_id).first<{ text: string }>();
       writes = [
         doseInsert(
           db,

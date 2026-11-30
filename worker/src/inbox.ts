@@ -24,6 +24,7 @@ const noStore = { 'Cache-Control': 'no-store' };
 export interface RawEntryRow {
   id: string;
   text: string;
+  edited_text: string | null;
   source: string;
   occurred_at: string;
   received_at: string;
@@ -41,7 +42,7 @@ interface TokenRow {
   revoked_at: string | null;
 }
 
-const ENTRY_COLUMNS = 'id, text, source, occurred_at, received_at, status, outcome_kind, outcome_id, updated_at';
+const ENTRY_COLUMNS = 'id, text, edited_text, source, occurred_at, received_at, status, outcome_kind, outcome_id, updated_at';
 const TOKEN_COLUMNS = 'id, name, created_at, last_used_at, revoked_at';
 
 export function toRawEntry(r: RawEntryRow): RawEntry {
@@ -54,6 +55,7 @@ export function toRawEntry(r: RawEntryRow): RawEntry {
     status: r.status as RawEntryStatus,
     updatedAt: r.updated_at,
   };
+  if (r.edited_text !== null) entry.editedText = r.edited_text;
   if (r.outcome_kind !== null) entry.outcomeKind = r.outcome_kind as RawEntryOutcomeKind;
   if (r.outcome_id !== null) entry.outcomeId = r.outcome_id;
   return entry;
@@ -221,7 +223,7 @@ export function inboxApi(db: D1Database, parser?: Parser): Hono<AppEnv> {
     if (row.outcome_kind !== null) return jsonError(409, 'already_filed');
 
     const now = new Date().toISOString();
-    const note: Note = { id: crypto.randomUUID(), rawText: row.text, ...parseNoteText(row.text), createdAt: row.occurred_at, updatedAt: row.occurred_at };
+    const note: Note = { id: crypto.randomUUID(), rawText: row.edited_text ?? row.text, ...parseNoteText(row.edited_text ?? row.text), createdAt: row.occurred_at, updatedAt: row.occurred_at };
     // The entry is claimed first and only while it has no outcome; the note is written only if that claim held, so
     // two taps make one note.
     const [claimed] = await db.batch([
