@@ -32,6 +32,8 @@ describe('buildMessages', () => {
   it('gives the local entry time, my medicines and foods (no numbers), and the text verbatim, last', () => {
     const [system, user] = buildMessages(CTX);
     expect(system!.role).toBe('system');
+    expect(system!.content).toContain('Never guess a time from the foods');
+    expect(system!.content).toContain('"name":"Bacon","myFood":null,"quantity":2,"time":null');
     expect(user!.content).toContain('ENTRY TIME: Wednesday 2026-11-25 08:30 (America/Chicago)');
     expect(user!.content).toContain('- id=med-1 | Metformin | usual dose 500 mg');
     expect(user!.content).toContain('- Eggs | serving 1 large');
