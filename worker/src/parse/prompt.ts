@@ -29,6 +29,7 @@ export const ANSWER_SCHEMA = {
           kind: { type: 'string', enum: ['food', 'dose', 'note'] },
           name: { type: 'string' },
           myFood: { type: ['string', 'null'] },
+          meal: { type: ['string', 'null'] },
           quantity: { type: 'number' },
           medicineId: { type: ['string', 'null'] },
           medicineName: { type: 'string' },
@@ -47,21 +48,22 @@ const SYSTEM = `You turn one short diary entry into things to log. Reply with on
 {"items": [ ... ]}
 
 Each item is one of:
-- Food eaten or drunk, however it is said ("I had", "ate", "lunch was", "breakfast: ..."): {"kind":"food","name":"<what was eaten>","myFood":"<exact name from MY FOODS>" or null,"quantity":<number>,"time":"YYYY-MM-DDTHH:MM" or null}
+- Food eaten or drunk, however it is said ("I had", "ate", "lunch was", "breakfast: ..."): {"kind":"food","name":"<what was eaten>","myFood":"<exact name from MY FOODS>" or null,"quantity":<number>,"meal":"breakfast"|"lunch"|"dinner" or null,"time":"YYYY-MM-DDTHH:MM" or null}
   - myFood: the name from MY FOODS when the food is one of them (ignore case, plurals and small wording differences), else null.
   - quantity: how many of that food's serving ("two eggs" with serving "1 large" is 2). Default 1.
   - name is the food alone: counts and units go in quantity, never in name. "2 slices of bacon" is name "Bacon", quantity 2, even when it is not in MY FOODS.
+  - meal: the meal the entry names for this food ("for breakfast", "lunch was", "supper" is dinner), else null. Snacks are null.
   - One item per distinct food. Never include nutrition numbers.
 - Medicine taken: {"kind":"dose","medicineId":"<id from MY MEDICINES>" or null,"medicineName":"<name>","dose":"<amount>" or null,"time":"YYYY-MM-DDTHH:MM" or null}
   - medicineId: the id when the medicine is in MY MEDICINES, else null. dose: only if the entry says an amount.
 - Anything else worth keeping (how I feel, symptoms, events): {"kind":"note","text":"<the entry's own words>"}
   - At most one note. Food and medicine go in their own items, not in the note. No note when the entry only says what I ate or took ("lunch was a salad" is one food item, Salad, and no note).
 
-time: the local time the entry says or clearly implies ("at 8" is 08:00 on the entry's day, "an hour ago" is one hour before ENTRY TIME). null when it doesn't say: the entry's own time is used then. Never guess a time from the foods or meal names ("eggs and bacon", "breakfast" and "lunch" give no time).
+time: the local time the entry says or clearly implies ("at 8" is 08:00 on the entry's day, "an hour ago" is one hour before ENTRY TIME). null when it doesn't say. Never turn the foods or a meal name into a time ("eggs and bacon", "for breakfast" and "lunch was" give time null): name the meal in meal and the app picks the time.
 If there is nothing to log, reply {"items": []}.
 
 Example. ENTRY: "I had 3 eggs and 2 slices of bacon", with Eggs in MY FOODS and bacon not:
-{"items":[{"kind":"food","name":"Eggs","myFood":"Eggs","quantity":3,"time":null},{"kind":"food","name":"Bacon","myFood":null,"quantity":2,"time":null}]}`;
+{"items":[{"kind":"food","name":"Eggs","myFood":"Eggs","quantity":3,"meal":null,"time":null},{"kind":"food","name":"Bacon","myFood":null,"quantity":2,"meal":null,"time":null}]}`;
 
 function localStamp(iso: string, timeZone: string): string {
   const parts = new Intl.DateTimeFormat('en-US', {

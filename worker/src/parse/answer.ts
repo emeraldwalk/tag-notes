@@ -33,6 +33,18 @@ const TIME_WORDS = new RegExp(
   'i',
 );
 
+/**
+ * A meal's part of the day and its usual time, in local minutes after midnight. Logged within its part of the day, a
+ * meal keeps the entry's time (you're telling it as you eat); logged later, it takes the usual time.
+ */
+export const MEALS = {
+  breakfast: { from: 5 * 60, to: 11 * 60, at: 8 * 60 },
+  lunch: { from: 11 * 60, to: 15 * 60, at: 12 * 60 + 30 },
+  dinner: { from: 17 * 60, to: 22 * 60, at: 18 * 60 + 30 },
+} as const;
+export type MealName = keyof typeof MEALS;
+const isMeal = (v: unknown): v is MealName => typeof v === 'string' && Object.hasOwn(MEALS, v);
+
 /** Whether an entry says when; without that, a model's time is a guess and the entry's own time is used. */
 export const mentionsTime = (text: string) => TIME_WORDS.test(text);
 
@@ -69,12 +81,26 @@ export function interpretAnswer(answer: string, ctx: ParseContext): ProposalData
   if (!Array.isArray(items)) throw new ProviderError('bad_output', 'The answer has no "items" list.');
 
   const zone = createZoneConverter(ctx.timeZone);
+  const local = localParts(ctx.occurredAt, ctx.timeZone);
   const latest = Date.parse(ctx.receivedAt) + FUTURE_SLACK_MS;
   // Models still guess times from meal names ("for breakfast" came back as midnight); only take one the text supports.
   const timed = mentionsTime(ctx.text);
-  const when = (v: unknown): string => {
+  /**
+   * A named meal without a stated time: the entry's time within the meal's part of the day, else the meal's usual time
+   * on the latest day it has passed (dinner told at 7 AM is last night's).
+   */
+  const mealTime = (meal: MealName): string => {
+    const { from, to, at } = MEALS[meal];
+    const now = local.hour * 60 + local.minute;
+    if (now >= from && now < to) return ctx.occurredAt;
+    const back = now >= at ? 0 : 1;
+    const day = new Date(Date.UTC(local.year, local.month - 1, local.day - back));
+    const instant = zone.candidates(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate(), Math.floor(at / 60), at % 60)[0];
+    return instant === undefined || instant > latest ? ctx.occurredAt : new Date(instant).toISOString();
+  };
+  const when = (v: unknown, meal?: unknown): string => {
     const m = timed && typeof v === 'string' ? LOCAL_TIME.exec(v.trim()) : null;
-    if (!m) return ctx.occurredAt;
+    if (!m) return isMeal(meal) ? mealTime(meal) : ctx.occurredAt;
     const [y, mo, d, h, mi] = m.slice(1).map(Number) as [number, number, number, number, number];
     if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return ctx.occurredAt;
     const instant = zone.candidates(y, mo, d, h, mi)[0];
@@ -93,7 +119,7 @@ export function interpretAnswer(answer: string, ctx: ParseContext): ProposalData
       const rawQuantity = item.quantity ?? 1;
       if (typeof rawQuantity !== 'number' || !(rawQuantity > 0) || rawQuantity > MAX_QUANTITY) continue;
       const quantity = Math.round(rawQuantity * 100) / 100;
-      const eatenAt = when(item.time);
+      const eatenAt = when(item.time, item.meal);
       const mine = typeof item.myFood === 'string' ? foods.get(item.myFood.trim().toLowerCase()) : undefined;
       if (mine) {
         const known: ProposalData = {
@@ -130,4 +156,12 @@ export function interpretAnswer(answer: string, ctx: ParseContext): ProposalData
     }
   }
   return out;
+}
+
+/** An instant's local date and wall-clock time in `timeZone`. */
+function localParts(iso: string, timeZone: string): { year: number; month: number; day: number; hour: number; minute: number } {
+  const p: Record<string, number> = {};
+  const format = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
+  for (const part of format.formatToParts(new Date(iso))) if (part.type !== 'literal') p[part.type] = Number(part.value);
+  return { year: p.year!, month: p.month!, day: p.day!, hour: p.hour! % 24, minute: p.minute! };
 }

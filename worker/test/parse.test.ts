@@ -32,9 +32,9 @@ describe('buildMessages', () => {
   it('gives the local entry time, my medicines and foods (no numbers), and the text verbatim, last', () => {
     const [system, user] = buildMessages(CTX);
     expect(system!.role).toBe('system');
-    expect(system!.content).toContain('Never guess a time from the foods');
+    expect(system!.content).toContain('Never turn the foods or a meal name into a time');
     expect(system!.content).toContain('"lunch was a salad" is one food item');
-    expect(system!.content).toContain('"name":"Bacon","myFood":null,"quantity":2,"time":null');
+    expect(system!.content).toContain('"name":"Bacon","myFood":null,"quantity":2,"meal":null,"time":null');
     expect(user!.content).toContain('ENTRY TIME: Wednesday 2026-11-25 08:30 (America/Chicago)');
     expect(user!.content).toContain('- id=med-1 | Metformin | usual dose 500 mg');
     expect(user!.content).toContain('- Eggs | serving 1 large');
@@ -60,6 +60,26 @@ describe('mentionsTime', () => {
 });
 
 describe('interpretAnswer', () => {
+  it('times a named meal: the entry time within its part of the day, else its usual time on the latest day it passed', () => {
+    const at = (occurredAt: string) => ({ ...CTX, text: 'lunch was a salad', occurredAt, receivedAt: occurredAt });
+    const eaten = (meal: string, c: ParseContext) => interpretAnswer(answer([{ kind: 'food', name: 'Salad', meal, time: null }]), c)[0];
+    // 12:30 CST, during lunch: the entry's own time.
+    expect(eaten('lunch', at('2026-11-25T18:30:00.000Z'))).toMatchObject({ eatenAt: '2026-11-25T18:30:00.000Z' });
+    // 19:00 CST, after lunch: 12:30 that day.
+    expect(eaten('lunch', at('2026-11-26T01:00:00.000Z'))).toMatchObject({ eatenAt: '2026-11-25T18:30:00.000Z' });
+    // 07:00 CST, before dinner: last night's 18:30.
+    expect(eaten('dinner', at('2026-11-25T13:00:00.000Z'))).toMatchObject({ eatenAt: '2026-11-25T00:30:00.000Z' });
+    // A snack, or no meal: the entry's time.
+    expect(eaten('snack', at('2026-11-26T01:00:00.000Z'))).toMatchObject({ eatenAt: '2026-11-26T01:00:00.000Z' });
+  });
+
+  it('prefers a time the entry states over the meal', () => {
+    const c = { ...CTX, text: 'lunch at 1 was a salad', occurredAt: '2026-11-26T01:00:00.000Z', receivedAt: '2026-11-26T01:00:00.000Z' };
+    expect(interpretAnswer(answer([{ kind: 'food', name: 'Salad', meal: 'lunch', time: '2026-11-25T13:00' }]), c)[0]).toMatchObject({
+      eatenAt: '2026-11-25T19:00:00.000Z',
+    });
+  });
+
   const answer = (items: unknown[]) => JSON.stringify({ items });
 
   it('copies a known food’s numbers from my foods (any case), never the model’s', () => {
