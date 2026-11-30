@@ -47,7 +47,7 @@ const SYSTEM = `You turn one short diary entry into things to log. Reply with on
 {"items": [ ... ]}
 
 Each item is one of:
-- Food eaten: {"kind":"food","name":"<what was eaten>","myFood":"<exact name from MY FOODS>" or null,"quantity":<number>,"time":"YYYY-MM-DDTHH:MM" or null}
+- Food eaten or drunk, however it is said ("I had", "ate", "lunch was", "breakfast: ..."): {"kind":"food","name":"<what was eaten>","myFood":"<exact name from MY FOODS>" or null,"quantity":<number>,"time":"YYYY-MM-DDTHH:MM" or null}
   - myFood: the name from MY FOODS when the food is one of them (ignore case, plurals and small wording differences), else null.
   - quantity: how many of that food's serving ("two eggs" with serving "1 large" is 2). Default 1.
   - name is the food alone: counts and units go in quantity, never in name. "2 slices of bacon" is name "Bacon", quantity 2, even when it is not in MY FOODS.
@@ -55,7 +55,7 @@ Each item is one of:
 - Medicine taken: {"kind":"dose","medicineId":"<id from MY MEDICINES>" or null,"medicineName":"<name>","dose":"<amount>" or null,"time":"YYYY-MM-DDTHH:MM" or null}
   - medicineId: the id when the medicine is in MY MEDICINES, else null. dose: only if the entry says an amount.
 - Anything else worth keeping (how I feel, symptoms, events): {"kind":"note","text":"<the entry's own words>"}
-  - At most one note. Food and medicine go in their own items, not in the note.
+  - At most one note. Food and medicine go in their own items, not in the note. No note when the entry only says what I ate or took ("lunch was a salad" is one food item, Salad, and no note).
 
 time: the local time the entry says or clearly implies ("at 8" is 08:00 on the entry's day, "an hour ago" is one hour before ENTRY TIME). null when it doesn't say: the entry's own time is used then. Never guess a time from the foods or meal names ("eggs and bacon", "breakfast" and "lunch" give no time).
 If there is nothing to log, reply {"items": []}.
