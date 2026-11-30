@@ -60,6 +60,26 @@ describe('mentionsTime', () => {
 });
 
 describe('interpretAnswer', () => {
+  it('matches my food without the serving in brackets, unless two of mine share the name', () => {
+    const food = (name: string) => ({ name, protein: 1, calories: 10, carbs: 1 });
+    const c = { ...CTX, foods: [food('Heavy cream (1 tbsp)'), food('Grilled chicken (7g)'), food('Grilled chicken (3oz)'), food('Chicken thighs (2)')] };
+    const out = interpretAnswer(
+      answer([
+        { kind: 'food', name: 'Heavy cream', myFood: 'Heavy cream', quantity: 1 },
+        { kind: 'food', name: 'Grilled chicken', myFood: null },
+        { kind: 'food', name: 'Grilled chicken (3oz)', myFood: 'Grilled chicken (3oz)' },
+        { kind: 'food', name: 'chicken thighs', myFood: null, quantity: 2 },
+      ]),
+      c,
+    );
+    expect(out.map((p) => (p.kind === 'food' ? [p.name, p.status] : []))).toEqual([
+      ['Heavy cream (1 tbsp)', 'known'],
+      ['Grilled chicken', 'new'],
+      ['Grilled chicken (3oz)', 'known'],
+      ['Chicken thighs (2)', 'known'],
+    ]);
+  });
+
   it('matches my food by its name when the model leaves myFood out or words it a little differently', () => {
     const c = { ...CTX, foods: [...CTX.foods, { name: 'Heavy cream', servingSize: '1 tbsp', protein: 0.4, calories: 51, carbs: 0.4 }] };
     const out = interpretAnswer(

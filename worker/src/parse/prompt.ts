@@ -49,8 +49,8 @@ const SYSTEM = `You turn one short diary entry into things to log. Reply with on
 
 Each item is one of:
 - Food eaten or drunk, however it is said ("I had", "ate", "lunch was", "breakfast: ..."): {"kind":"food","name":"<what was eaten>","myFood":"<exact name from MY FOODS>" or null,"quantity":<number>,"meal":"breakfast"|"lunch"|"dinner" or null,"time":"YYYY-MM-DDTHH:MM" or null}
-  - myFood: the name from MY FOODS when the food is one of them (ignore case, plurals and small wording differences), else null.
-  - quantity: how many of that food's serving ("two eggs" with serving "1 large" is 2). Default 1.
+  - myFood: the name from MY FOODS, copied exactly with any brackets, when the food is one of them (ignore case, plurals and small wording differences), else null.
+  - quantity: how many of that food's serving ("two eggs" with serving "1 large" is 2). A serving can also be in brackets in the name: "two tablespoons of heavy cream" with "Heavy cream (1 tbsp)" is 2, with "Peanut butter (2tbsp)" "4 tbsp" is 2. Default 1.
   - name is the food alone: counts and units go in quantity, never in name. "2 slices of bacon" is name "Bacon", quantity 2, even when it is not in MY FOODS.
   - meal: the meal the entry names for this food ("for breakfast", "lunch was", "supper" is dinner), else null. Snacks are null.
   - One item per distinct food. Never include nutrition numbers.

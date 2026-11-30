@@ -109,9 +109,23 @@ export function interpretAnswer(answer: string, ctx: ParseContext): ProposalData
   };
 
   // Newest first, so on a clash after normalising, my latest food wins.
-  const foods = new Map<string, ParseContext['foods'][number]>();
+  type MyFood = ParseContext['foods'][number];
+  const foods = new Map<string, MyFood>();
   for (const f of ctx.foods) if (!foods.has(foodKey(f.name))) foods.set(foodKey(f.name), f);
-  const lookup = (v: unknown) => (typeof v === 'string' && foodKey(v) !== '' ? foods.get(foodKey(v)) : undefined);
+  // My names often carry their serving in brackets ("Heavy cream (1 tbsp)") and the model drops it ("Heavy cream").
+  // Without the brackets a name matches only if one food has it: "Grilled chicken (7g)" and "(3oz)" are both
+  // "grilled chicken", and picking one would put the wrong serving's numbers on it.
+  const bases = new Map<string, MyFood | null>();
+  for (const f of ctx.foods) {
+    const base = foodKey(withoutBrackets(f.name));
+    if (base === '' || base === foodKey(f.name)) continue;
+    const seen = bases.get(base);
+    bases.set(base, seen === undefined || seen === f ? f : null);
+  }
+  const lookup = (v: unknown): MyFood | undefined => {
+    if (typeof v !== 'string' || foodKey(v) === '') return undefined;
+    return foods.get(foodKey(v)) ?? bases.get(foodKey(withoutBrackets(v))) ?? undefined;
+  };
   const meds = new Map(ctx.medicines.map((m) => [m.id, m]));
   const out: ProposalData[] = [];
   let notes = 0;
@@ -162,6 +176,9 @@ export function interpretAnswer(answer: string, ctx: ParseContext): ProposalData
   }
   return out;
 }
+
+/** A name without its bracketed parts ("Heavy cream (1 tbsp)" is "Heavy cream"). */
+const withoutBrackets = (name: string) => name.replace(/[([][^)\]]*[)\]]/g, ' ');
 
 /**
  * A food name for matching mine: lower case, letters and digits only, one space between words, and a plural "s"
