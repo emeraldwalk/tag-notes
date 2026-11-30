@@ -239,7 +239,8 @@ export function createParser(db: D1Database, deps: ParseDeps) {
     if (!model) return null;
     const ctx = await loadContext(userId, { text, occurredAt, receivedAt: new Date().toISOString() });
     const result = await callModel(model, ctx, `try-${crypto.randomUUID()}`);
-    const out: ParseTryResult = { model: model.id, modelRef: modelRef(model), ms: result.ms, proposals: result.proposals };
+    const sent = buildMessages(ctx).at(-1)!.content;
+    const out: ParseTryResult = { model: model.id, modelRef: modelRef(model), ms: result.ms, sent, proposals: result.proposals };
     if (result.inputTokens !== undefined) out.inputTokens = result.inputTokens;
     if (result.outputTokens !== undefined) out.outputTokens = result.outputTokens;
     if (result.output !== undefined) out.output = result.output.slice(0, MAX_OUTPUT);

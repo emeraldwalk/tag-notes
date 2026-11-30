@@ -409,6 +409,7 @@ describe('parsing', () => {
       outputTokens: 20,
       output: answer([{ kind: 'note', text: 'tired' }]),
       proposals: [{ kind: 'note', text: 'tired' }],
+      sent: expect.stringMatching(/^ENTRY TIME: [\s\S]*\nMY FOODS:\n[\s\S]*\nENTRY:\nfeeling tired$/),
     });
     expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM parse_runs').first('n')).toBe(0);
     expect((await sendJson(h, jar, 'POST', '/api/parse/try', { text: '', model: 'fake' })).status).toBe(400);

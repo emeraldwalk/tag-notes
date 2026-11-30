@@ -138,6 +138,11 @@ function ParserSection() {
                 </details>
               )}
             </Show>
+            {/* For checking a mismatch: the entry time, medicines and foods the model actually got. */}
+            <details>
+              <summary class={styles.line}>What was sent</summary>
+              <pre class={styles.raw}>{r.sent}</pre>
+            </details>
           </div>
         )}
       </For>

@@ -75,6 +75,8 @@ export interface ParseTryResult {
   inputTokens?: number;
   outputTokens?: number;
   output?: string;
+  /** What the model was sent besides the fixed rules: the entry time, my medicines and foods, the text. */
+  sent: string;
   proposals: ProposalData[];
   error?: string;
 }
