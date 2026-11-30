@@ -137,7 +137,8 @@ export interface InboxStore {
   /** Parses (or re-parses) the entry now, with a model id or the default; resolves when the run ends. */
   parse(id: string, model?: string): Promise<RawEntry>;
   /** Accepts a proposal; a `new` food needs `food`. The entry comes back with its latest parse. */
-  acceptProposal(id: string, food?: FoodNumbers): Promise<{ proposal: Proposal; entry: RawEntry }>;
+  /** `at` (UTC ISO): when it was eaten or taken, instead of the proposal's own time. */
+  acceptProposal(id: string, food?: FoodNumbers, at?: string): Promise<{ proposal: Proposal; entry: RawEntry }>;
   rejectProposal(id: string): Promise<{ proposal: Proposal; entry: RawEntry }>;
   remove(id: string): Promise<void>;
   listTokens(): Promise<IngestToken[]>;

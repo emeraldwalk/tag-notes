@@ -4,11 +4,15 @@ import type { FoodNumbers, Proposal, ProposalData } from '../lib/inbox/types';
 import { formatEntryTime } from '../lib/inbox/time';
 import Button from './Button';
 import FoodNumbersForm from './FoodNumbersForm';
+import ProposalTime from './ProposalTime';
 import styles from './ProposalRow.module.css';
 
 export interface ProposalRowProps {
   proposal: Proposal;
   disabled: boolean;
+  /** A time I picked instead of the proposal's own (UTC ISO). */
+  at?: string;
+  onTimeChange: (iso: string) => void;
   onAccept: (food?: FoodNumbers) => void;
   onReject: () => void;
 }
@@ -18,21 +22,31 @@ const round = (n: number, places = 0) => {
   return Math.round(n * f) / f;
 };
 
-/** One line describing what a proposal would log. */
-export function describeProposal(data: ProposalData): string {
+/** What a proposal would log, without its time. */
+export function describeWhat(data: ProposalData): string {
   switch (data.kind) {
     case 'food': {
       const head = `${round(data.quantity, 2)} × ${data.name}`;
-      if (data.status === 'new') return `${head} · ${formatEntryTime(data.eatenAt)}`;
+      if (data.status === 'new') return head;
       const q = data.quantity;
       const serving = data.servingSize ? ` (${data.servingSize})` : '';
-      return `${head}${serving} · ${round(data.calories * q)} kcal, ${round(data.protein * q, 1)} g protein, ${round(data.carbs * q, 1)} g carbs · ${formatEntryTime(data.eatenAt)}`;
+      return `${head}${serving} · ${round(data.calories * q)} kcal, ${round(data.protein * q, 1)} g protein, ${round(data.carbs * q, 1)} g carbs`;
     }
     case 'dose':
-      return `${data.medicineName}${data.dose ? ` ${data.dose}` : ''} · ${formatEntryTime(data.takenAt)}`;
+      return `${data.medicineName}${data.dose ? ` ${data.dose}` : ''}`;
     case 'note':
       return `Note: ${data.text.split('\n')[0]}`;
   }
+}
+
+/** When a food was eaten or a dose taken; notes have no time. */
+export const proposalTime = (data: ProposalData): string | undefined =>
+  data.kind === 'food' ? data.eatenAt : data.kind === 'dose' ? data.takenAt : undefined;
+
+/** One line describing what a proposal would log. */
+export function describeProposal(data: ProposalData): string {
+  const at = proposalTime(data);
+  return at ? `${describeWhat(data)} · ${formatEntryTime(at)}` : describeWhat(data);
 }
 
 /** Where an accepted proposal's row can be seen. */
@@ -47,12 +61,26 @@ function outcomeLink(p: Proposal): string | undefined {
 function ProposalRow(props: ProposalRowProps) {
   const [editing, setEditing] = createSignal(false);
   const needsNumbers = () => props.proposal.data.kind === 'food' && props.proposal.data.status === 'new';
+  const time = () => props.at ?? proposalTime(props.proposal.data);
+  const open = () => props.proposal.status === 'proposed';
 
   return (
     <li class={styles.row} classList={{ [styles.decided]: props.proposal.status !== 'proposed' }}>
       <div class={styles.line}>
-        <span class={styles.text}>{describeProposal(props.proposal.data)}</span>
-        <Show when={needsNumbers() && props.proposal.status === 'proposed'}>
+        <span class={styles.text}>
+          {describeWhat(props.proposal.data)}
+          <Show when={time()}>
+            {(at) => (
+              <>
+                {' · '}
+                <Show when={open()} fallback={formatEntryTime(at())}>
+                  <ProposalTime value={at()} disabled={props.disabled} onChange={(iso) => props.onTimeChange(iso)} />
+                </Show>
+              </>
+            )}
+          </Show>
+        </span>
+        <Show when={needsNumbers() && open()}>
           <span class={styles.badge}>Needs numbers</span>
         </Show>
       </div>
@@ -78,7 +106,7 @@ function ProposalRow(props: ProposalRowProps) {
             <FoodNumbersForm
               name={food().name}
               quantity={food().quantity}
-              eatenAt={food().eatenAt}
+              eatenAt={time() ?? food().eatenAt}
               disabled={props.disabled}
               onSave={(numbers) => props.onAccept(numbers)}
               onCancel={() => setEditing(false)}

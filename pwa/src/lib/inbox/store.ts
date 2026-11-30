@@ -1,5 +1,5 @@
 import { api, ApiError } from '../api';
-import type { CreatedIngestToken, InboxStore, IngestToken, ParseModelInfo, ParseTryResult, Proposal, RawEntry } from './types';
+import type { CreatedIngestToken, FoodNumbers, InboxStore, IngestToken, ParseModelInfo, ParseTryResult, Proposal, RawEntry } from './types';
 
 const path = (base: string, id: string) => `${base}/${encodeURIComponent(id)}`;
 
@@ -44,8 +44,11 @@ export function createHttpInboxStore(): InboxStore {
       const body = model ? { model } : {};
       return (await api<{ entry: RawEntry }>(`${path('/raw-entries', id)}/parse`, { method: 'POST', body })).entry;
     },
-    acceptProposal(id, food) {
-      return api<{ proposal: Proposal; entry: RawEntry }>(`${path('/proposals', id)}/accept`, { method: 'POST', body: food ? { food } : {} });
+    acceptProposal(id, food, at) {
+      const body: { food?: FoodNumbers; at?: string } = {};
+      if (food) body.food = food;
+      if (at) body.at = at;
+      return api<{ proposal: Proposal; entry: RawEntry }>(`${path('/proposals', id)}/accept`, { method: 'POST', body });
     },
     rejectProposal(id) {
       return api<{ proposal: Proposal; entry: RawEntry }>(`${path('/proposals', id)}/reject`, { method: 'POST', body: {} });

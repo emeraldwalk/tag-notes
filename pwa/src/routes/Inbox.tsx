@@ -127,14 +127,14 @@ function Inbox(props: InboxProps) {
   const handleMakeNote = (entry: RawEntry) => act(entry, async () => (await inboxStore.makeNote(entry.id)).entry);
   const handleStatus = (entry: RawEntry, status: RawEntryStatus) => act(entry, () => inboxStore.setStatus(entry.id, status));
   const handleParse = (entry: RawEntry) => act(entry, () => inboxStore.parse(entry.id));
-  const handleAccept = (entry: RawEntry, proposal: Proposal, food?: FoodNumbers) =>
-    act(entry, async () => (await inboxStore.acceptProposal(proposal.id, food)).entry);
+  const handleAccept = (entry: RawEntry, proposal: Proposal, food?: FoodNumbers, at?: string) =>
+    act(entry, async () => (await inboxStore.acceptProposal(proposal.id, food, at)).entry);
   const handleReject = (entry: RawEntry, proposal: Proposal) => act(entry, async () => (await inboxStore.rejectProposal(proposal.id)).entry);
   /** One at a time, so a failure stops the rest and what was accepted stays accepted. */
-  const handleAcceptAll = (entry: RawEntry, proposals: Proposal[]) =>
+  const handleAcceptAll = (entry: RawEntry, proposals: Proposal[], times: Record<string, string>) =>
     act(entry, async () => {
       let latest: RawEntry | undefined;
-      for (const proposal of proposals) latest = (await inboxStore.acceptProposal(proposal.id)).entry;
+      for (const proposal of proposals) latest = (await inboxStore.acceptProposal(proposal.id, undefined, times[proposal.id])).entry;
       return latest;
     });
   const handleDelete = (entry: RawEntry) => {
@@ -177,9 +177,9 @@ function Inbox(props: InboxProps) {
                   onSetStatus={(status) => void handleStatus(entry, status)}
                   onDelete={() => handleDelete(entry)}
                   onParse={() => void handleParse(entry)}
-                  onAccept={(proposal, food) => void handleAccept(entry, proposal, food)}
+                  onAccept={(proposal, food, at) => void handleAccept(entry, proposal, food, at)}
                   onReject={(proposal) => void handleReject(entry, proposal)}
-                  onAcceptAll={(proposals) => void handleAcceptAll(entry, proposals)}
+                  onAcceptAll={(proposals, times) => void handleAcceptAll(entry, proposals, times)}
                 />
               )}
             </For>

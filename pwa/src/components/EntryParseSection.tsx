@@ -1,4 +1,4 @@
-import { For, Match, Show, Switch } from 'solid-js';
+import { createSignal, For, Match, Show, Switch } from 'solid-js';
 import type { EntryParse, FoodNumbers, Proposal } from '../lib/inbox/types';
 import Button from './Button';
 import ProposalRow from './ProposalRow';
@@ -8,9 +8,10 @@ export interface EntryParseSectionProps {
   parse: EntryParse | undefined;
   disabled: boolean;
   onParse: () => void;
-  onAccept: (proposal: Proposal, food?: FoodNumbers) => void;
+  /** `at`: a time I picked instead of the proposal's own. */
+  onAccept: (proposal: Proposal, food?: FoodNumbers, at?: string) => void;
   onReject: (proposal: Proposal) => void;
-  onAcceptAll: (proposals: Proposal[]) => void;
+  onAcceptAll: (proposals: Proposal[], times: Record<string, string>) => void;
 }
 
 /**
@@ -21,6 +22,8 @@ function EntryParseSection(props: EntryParseSectionProps) {
   const proposed = () => props.parse?.proposals.filter((p) => p.status === 'proposed') ?? [];
   /** Accept All takes what can be accepted as is: not new foods, which need numbers. */
   const acceptable = () => proposed().filter((p) => !(p.data.kind === 'food' && p.data.status === 'new'));
+  /** Times I picked, by proposal id; kept here so Accept All uses them too. */
+  const [times, setTimes] = createSignal<Record<string, string>>({});
   const anyAccepted = () => props.parse?.proposals.some((p) => p.status === 'accepted') ?? false;
 
   return (
@@ -58,7 +61,9 @@ function EntryParseSection(props: EntryParseSectionProps) {
                       <ProposalRow
                         proposal={proposal}
                         disabled={props.disabled}
-                        onAccept={(food) => props.onAccept(proposal, food)}
+                        at={times()[proposal.id]}
+                        onTimeChange={(iso) => setTimes((t) => ({ ...t, [proposal.id]: iso }))}
+                        onAccept={(food) => props.onAccept(proposal, food, times()[proposal.id])}
                         onReject={() => props.onReject(proposal)}
                       />
                     )}
@@ -68,7 +73,7 @@ function EntryParseSection(props: EntryParseSectionProps) {
               <div class={styles.row}>
                 <span class={styles.model}>{parse().model}</span>
                 <Show when={acceptable().length > 1}>
-                  <Button variant="tinted" small disabled={props.disabled} onClick={() => props.onAcceptAll(acceptable())}>
+                  <Button variant="tinted" small disabled={props.disabled} onClick={() => props.onAcceptAll(acceptable(), times())}>
                     Accept All
                   </Button>
                 </Show>

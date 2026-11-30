@@ -431,6 +431,28 @@ describe('accepting and rejecting', () => {
     expect(food).toEqual({ name: 'Sourdough toast', serving_size: '1 slice', quantity: 2, eaten_at: e.occurredAt, date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
   });
 
+  it('takes a time I picked instead of the captured one, for foods and doses, never later than now', async () => {
+    const jar = await signIn(h, new Jar());
+    await addFood(jar, { name: 'Eggs', servingSize: '1 large' });
+    const med = await addMedicine(jar, 'Metformin', '500 mg');
+    const e = await parsedEntry(jar, 'two eggs, took metformin', [
+      { kind: 'food', myFood: 'Eggs', quantity: 2 },
+      { kind: 'dose', medicineId: med.id, medicineName: 'Metformin' },
+      { kind: 'note', text: 'ok' },
+    ]);
+    const [food, dose, note] = e.parse!.proposals;
+    const picked = new Date(Date.parse(e.occurredAt as string) - 3 * 60 * 60_000).toISOString();
+
+    expect((await accept(jar, food!.id, { at: new Date(Date.now() + 60 * 60_000).toISOString() })).status).toBe(400);
+    expect((await accept(jar, food!.id, { at: 'noon' })).status).toBe(400);
+    expect((await accept(jar, note!.id, { at: picked })).status).toBe(400);
+
+    const f = ((await (await accept(jar, food!.id, { at: picked })).json()) as { proposal: Row }).proposal.outcomeId;
+    expect(await env.DB.prepare('SELECT eaten_at FROM foods WHERE id = ?').bind(f).first('eaten_at')).toBe(picked);
+    const d = ((await (await accept(jar, dose!.id, { at: picked })).json()) as { proposal: Row }).proposal.outcomeId;
+    expect(await env.DB.prepare('SELECT taken_at FROM doses WHERE id = ?').bind(d).first('taken_at')).toBe(picked);
+  });
+
   it('accepts a dose (source inbox, the entry’s text as its note), by name when the medicine was deleted', async () => {
     const jar = await signIn(h, new Jar());
     const med = await addMedicine(jar, 'Metformin', '500 mg');

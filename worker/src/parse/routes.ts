@@ -124,6 +124,14 @@ export function parseApi(db: D1Database, parser: Parser, timeZone: string): Hono
     if (p.status !== 'proposed') return jsonError(409, 'already_decided');
     const data = JSON.parse(p.data) as ProposalData;
     if (body.food !== undefined && data.kind !== 'food') return invalid('food is only for food proposals.');
+    // `at`: a time I picked on the proposal, instead of the one it captured. Not for notes, and not in the future.
+    let at: string | undefined;
+    if (body.at !== undefined) {
+      const ms = typeof body.at === 'string' ? Date.parse(body.at) : NaN;
+      if (data.kind === 'note') return invalid('at is only for food and dose proposals.');
+      if (Number.isNaN(ms) || ms > Date.now() + 5 * 60_000) return invalid('at must be a time, no later than now.');
+      at = new Date(ms).toISOString();
+    }
 
     const now = new Date().toISOString();
     const outcomeId = crypto.randomUUID();
@@ -132,20 +140,21 @@ export function parseApi(db: D1Database, parser: Parser, timeZone: string): Hono
     let writes: D1PreparedStatement[];
 
     if (data.kind === 'food') {
-      // The time is the one captured from the entry, whenever the numbers are added.
+      // The time is the one captured from the entry (or picked), whenever the numbers are added.
+      const eatenAt = at ?? data.eatenAt;
       const base = data.status === 'known' ? data : undefined;
       if (!base && body.food === undefined) return invalid('A new food needs its numbers: food { name, servingSize?, quantity, protein, calories, carbs }.');
-      const date = localDate(data.eatenAt, timeZone);
+      const date = localDate(eatenAt, timeZone);
       let food;
       try {
-        food = parseFoodEntry(body.food !== undefined ? { ...(isRecord(body.food) ? body.food : {}), date, eatenAt: data.eatenAt } : { ...base, date }, 'food');
+        food = parseFoodEntry(body.food !== undefined ? { ...(isRecord(body.food) ? body.food : {}), date, eatenAt } : { ...base, date, eatenAt }, 'food');
       } catch (err) {
         if (err instanceof InvalidExportFileError) return invalid(err.message);
         throw err;
       }
       if (!(food.quantity > 0)) return invalid('food has an invalid "quantity" (expected a number > 0).');
       writes = [
-        foodInsert(db, sub, outcomeId, { ...food, name: food.name.trim(), servingSize: food.servingSize?.trim() || null, eatenAt: data.eatenAt }, now, guard),
+        foodInsert(db, sub, outcomeId, { ...food, name: food.name.trim(), servingSize: food.servingSize?.trim() || null, eatenAt }, now, guard),
       ];
     } else if (data.kind === 'dose') {
       // The medicine may have been deleted since the proposal was made: then it's logged by name only.
@@ -162,7 +171,7 @@ export function parseApi(db: D1Database, parser: Parser, timeZone: string): Hono
             medicineId: medicine?.id ?? null,
             medicineName: data.medicineName,
             dose: data.dose ?? null,
-            takenAt: data.takenAt,
+            takenAt: at ?? data.takenAt,
             note: entry?.text ?? null,
             source: 'inbox',
             createdAt: now,

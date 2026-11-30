@@ -1,0 +1,43 @@
+/*
+ * An invisible input laid over the label: tapping the label opens the picker. Positioned rather than stacked in a grid
+ * cell because a datetime input's own width (about 200px) would widen the cell and wrap the line.
+ */
+.root {
+  position: relative;
+  display: inline-block;
+  cursor: pointer;
+}
+
+.label {
+  color: var(--color-accent);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+
+.disabled {
+  cursor: default;
+}
+
+.disabled .label {
+  color: inherit;
+  text-decoration: none;
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: inherit;
+  /* iOS zooms into a focused input under 16px. */
+  font-size: 16px;
+}
+
+.root:has(.input:focus-visible) .label {
+  outline: 2px solid var(--color-accent);
+  border-radius: var(--radius-control);
+}

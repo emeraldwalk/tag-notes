@@ -14,9 +14,9 @@ export interface RawEntryCardProps {
   onDelete: () => void;
   /** Plan 10: parse now (or again). */
   onParse: () => void;
-  onAccept: (proposal: Proposal, food?: FoodNumbers) => void;
+  onAccept: (proposal: Proposal, food?: FoodNumbers, at?: string) => void;
   onReject: (proposal: Proposal) => void;
-  onAcceptAll: (proposals: Proposal[]) => void;
+  onAcceptAll: (proposals: Proposal[], times: Record<string, string>) => void;
 }
 
 const STATUS_LABEL: Record<RawEntryStatus, string> = { new: 'New', done: 'Done', dismissed: 'Dismissed' };
@@ -53,9 +53,9 @@ function RawEntryCard(props: RawEntryCardProps) {
           parse={props.entry.parse}
           disabled={props.disabled}
           onParse={() => props.onParse()}
-          onAccept={(proposal, food) => props.onAccept(proposal, food)}
+          onAccept={(proposal, food, at) => props.onAccept(proposal, food, at)}
           onReject={(proposal) => props.onReject(proposal)}
-          onAcceptAll={(proposals) => props.onAcceptAll(proposals)}
+          onAcceptAll={(proposals, times) => props.onAcceptAll(proposals, times)}
         />
       </Show>
       <div class={styles.actions}>
