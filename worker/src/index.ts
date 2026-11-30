@@ -53,8 +53,10 @@ export function lluConfig(env: Env): LluConfig | null {
 }
 
 export default {
-  fetch(request, env) {
-    return appFor(env).fetch(request, env);
+  // ctx is what lets work outlive the response (a new Inbox entry's parse runs in ctx.waitUntil); without it that
+  // work is cut off once the response is sent.
+  fetch(request, env, ctx) {
+    return appFor(env).fetch(request, env, ctx);
   },
   async scheduled(_controller, env) {
     const result = await pollLibreLinkUp({

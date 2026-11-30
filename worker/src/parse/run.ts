@@ -194,7 +194,8 @@ export function createParser(db: D1Database, deps: ParseDeps) {
     try {
       c.executionCtx.waitUntil(work);
     } catch {
-      // No execution context (a plain fetch in tests): the work still runs.
+      // No execution context: the work starts but may be cut off when the response is sent, so say so in the logs.
+      console.warn('parse: no execution context; the background parse may not finish');
     }
   }
 
