@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ORIGIN } from '../src/auth';
-import { interpretAnswer } from '../src/parse/answer';
+import { interpretAnswer, mentionsTime } from '../src/parse/answer';
 import { readParseModels } from '../src/parse/config';
 import { buildMessages, type ParseContext } from '../src/parse/prompt';
 import { openAiProvider, ProviderError, workersAiProvider, workersAiText } from '../src/parse/providers';
@@ -47,6 +47,15 @@ describe('buildMessages', () => {
     const user = buildMessages({ ...CTX, foods })[1]!.content;
     expect(user).toContain('- Food 299');
     expect(user).not.toContain('- Food 300');
+  });
+});
+
+describe('mentionsTime', () => {
+  it('finds clock times, times ago and other days, not meal names or counts', () => {
+    for (const t of ['took metformin at 8', 'had a banana at seven', 'coffee 7:30', 'lunch around 1pm', "eight o'clock", 'at noon', 'ate a sandwich an hour ago', '20 min earlier', 'pizza last night', 'yesterday: toast'])
+      expect(mentionsTime(t), t).toBe(true);
+    for (const t of ['For breakfast, I had two slices of bacon', 'lunch was a salad', 'I had 3 eggs and 2 slices of bacon', 'about two eggs', 'after dinner, ice cream'])
+      expect(mentionsTime(t), t).toBe(t === 'about two eggs');
   });
 });
 
@@ -114,6 +123,9 @@ describe('interpretAnswer', () => {
     });
     expect(interpretAnswer(answer([{ kind: 'food', name: 'Apple', time: '2026-11-25T20:00' }]), CTX)[0]).toMatchObject({ eatenAt: CTX.occurredAt });
     expect(interpretAnswer(answer([{ kind: 'food', name: 'Apple', time: 'breakfast' }]), CTX)[0]).toMatchObject({ eatenAt: CTX.occurredAt });
+    // The bug that added this: "For breakfast, …" came back with time midnight.
+    const untimed = { ...CTX, text: 'For breakfast, I had two slices of bacon' };
+    expect(interpretAnswer(answer([{ kind: 'food', name: 'Bacon', quantity: 2, time: '2026-11-25T00:00' }]), untimed)[0]).toMatchObject({ eatenAt: CTX.occurredAt });
   });
 });
 

@@ -12,6 +12,30 @@ const MAX_NOTE = 4000;
 const FUTURE_SLACK_MS = 5 * 60_000;
 const LOCAL_TIME = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/;
 
+/** Hours said as words ("at eight", "seven o'clock"). */
+const HOUR_WORDS = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve';
+/** Amounts of time ("an hour ago", "a few minutes earlier"). */
+const AMOUNT_WORDS = `${HOUR_WORDS}|an?|half an?|a few|a couple of|couple of`;
+/**
+ * Words in an entry that say when: a clock time ("at 8", "7:30", "6pm", "noon"), a time ago ("an hour ago", "20 min
+ * earlier"), or another day or part of one ("yesterday", "last night", "this morning"). Meal names and counts ("for
+ * breakfast", "3 eggs") are not.
+ */
+const TIME_WORDS = new RegExp(
+  [
+    String.raw`\b(at|around|about|by|before|after|since|until)\s+(\d|(${HOUR_WORDS})\b)`,
+    String.raw`\d\s*(:\d\d|[ap]\.?m\b|o'?clock)`,
+    String.raw`\b(${HOUR_WORDS})\s+o'?clock\b`,
+    String.raw`\b(noon|midday|midnight)\b`,
+    String.raw`\b(\d+|${AMOUNT_WORDS})\s+(minutes?|mins?|hours?|hrs?)\s+(ago|earlier|back)\b`,
+    String.raw`\b(yesterday|last night|this morning|this afternoon|this evening|tonight|earlier today)\b`,
+  ].join('|'),
+  'i',
+);
+
+/** Whether an entry says when; without that, a model's time is a guess and the entry's own time is used. */
+export const mentionsTime = (text: string) => TIME_WORDS.test(text);
+
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const text = (v: unknown, max: number): string | undefined => {
   if (typeof v !== 'string') return undefined;
@@ -46,8 +70,10 @@ export function interpretAnswer(answer: string, ctx: ParseContext): ProposalData
 
   const zone = createZoneConverter(ctx.timeZone);
   const latest = Date.parse(ctx.receivedAt) + FUTURE_SLACK_MS;
+  // Models still guess times from meal names ("for breakfast" came back as midnight); only take one the text supports.
+  const timed = mentionsTime(ctx.text);
   const when = (v: unknown): string => {
-    const m = typeof v === 'string' ? LOCAL_TIME.exec(v.trim()) : null;
+    const m = timed && typeof v === 'string' ? LOCAL_TIME.exec(v.trim()) : null;
     if (!m) return ctx.occurredAt;
     const [y, mo, d, h, mi] = m.slice(1).map(Number) as [number, number, number, number, number];
     if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return ctx.occurredAt;
