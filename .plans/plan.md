@@ -1,5 +1,7 @@
 # Tracker — Plan Index
 
+Next: Push, then compare parse models on real entries in Settings → Parser and set `PARSE_MODEL` (plan 10 owner step)
+
 Tag Notes is becoming **Tracker**: one personal app at `https://tracker.ingles.place` for notes (medicine taken, how
 I feel), food, and the health data behind blood sugar highs (glucose, sleep, exercise). Entries can be typed, dictated
 on the phone or watch, or spoken in the kitchen; the app works out what was meant using the foods I've logged, and I approve it.
