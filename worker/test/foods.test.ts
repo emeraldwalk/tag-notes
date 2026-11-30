@@ -18,7 +18,7 @@ const list = async (jar: Jar, path = '/api/foods') => ((await (await send(h, jar
 describe('foods API signed out', () => {
   it('401s every route', async () => {
     const jar = new Jar();
-    for (const [method, path] of [['GET', '/api/foods'], ['GET', '/api/foods/recent'], ['POST', '/api/foods'], ['PUT', '/api/foods/x'], ['DELETE', '/api/foods/x'], ['GET', '/api/food-targets'], ['PUT', '/api/food-targets'], ['POST', '/api/import']] as const) {
+    for (const [method, path] of [['GET', '/api/foods'], ['GET', '/api/foods/recent'], ['GET', '/api/foods/names'], ['POST', '/api/foods/rename'], ['POST', '/api/foods'], ['PUT', '/api/foods/x'], ['DELETE', '/api/foods/x'], ['GET', '/api/food-targets'], ['PUT', '/api/food-targets'], ['POST', '/api/import']] as const) {
       expect((await sendJson(h, jar, method, path, method === 'GET' || method === 'DELETE' ? undefined : {})).status, `${method} ${path}`).toBe(401);
     }
   });
@@ -102,6 +102,40 @@ describe('foods API signed in', () => {
 
     const other = await signIn(h, new Jar(), 'sub-other');
     expect(await (await send(h, other, '/api/food-targets')).json()).toEqual({ targets: null });
+  });
+});
+
+describe('My Foods', () => {
+  it('lists each food once with its latest serving size and entry count, alphabetically', async () => {
+    const jar = await signIn(h, new Jar());
+    await create(jar, { ...oats, servingSize: '1/2 cup' });
+    await create(jar, { ...oats, name: ' oats ' });
+    await create(jar, { ...oats, name: 'Heavy cream (1 tbsp)', servingSize: undefined });
+    expect(await list(jar, '/api/foods/names')).toEqual([
+      { name: 'Heavy cream (1 tbsp)', entries: 1 },
+      { name: ' oats ', servingSize: '1 cup', entries: 2 },
+    ]);
+  });
+
+  it('renames a food and sets its serving size on every entry with that name, keeping their numbers', async () => {
+    const jar = await signIn(h, new Jar());
+    await create(jar, { ...oats, name: 'Heavy cream (1 tbsp)', servingSize: undefined, calories: 51 });
+    await create(jar, { ...oats, name: 'heavy cream (1 tbsp) ', servingSize: undefined, calories: 102, quantity: 2 });
+    await create(jar, oats);
+    const other = await signIn(h, new Jar(), 'sub-other');
+    await create(other, { ...oats, name: 'Heavy cream (1 tbsp)' });
+
+    expect((await sendJson(h, jar, 'POST', '/api/foods/rename', { from: 'Heavy cream (1 tbsp)', name: ' ' })).status).toBe(400);
+    expect((await sendJson(h, jar, 'POST', '/api/foods/rename', { from: 'Nope', name: 'X' })).status).toBe(404);
+    const res = await sendJson(h, jar, 'POST', '/api/foods/rename', { from: 'Heavy cream (1 tbsp)', name: 'Heavy cream', servingSize: ' 1 tbsp ' });
+    expect(await res.json()).toEqual({ updated: 2 });
+
+    const mine = await list(jar);
+    expect(mine.filter((f) => f.name === 'Heavy cream').map((f) => [f.servingSize, f.calories, f.quantity])).toEqual(
+      expect.arrayContaining([['1 tbsp', 51, 1.5], ['1 tbsp', 102, 2]]),
+    );
+    expect(mine.find((f) => f.name === 'Oats')).toMatchObject({ servingSize: '1 cup' });
+    expect((await list(other))[0]).toMatchObject({ name: 'Heavy cream (1 tbsp)' });
   });
 });
 

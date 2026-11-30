@@ -1,3 +1,4 @@
+import { A } from '@solidjs/router';
 import { createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import Button from '../components/Button';
 import EmptyState from '../components/EmptyState';
@@ -348,7 +349,12 @@ function Food() {
 
       <Show when={recentFoods().length > 0}>
         <section class={styles.recentSection}>
-          <h2 class={styles.sectionTitle}>Recent foods</h2>
+          <div class={styles.sectionHeader}>
+            <h2 class={styles.sectionTitle}>Recent foods</h2>
+            <A class={styles.sectionAction} href="/food/foods">
+              Edit
+            </A>
+          </div>
           <SearchField label="Search recent foods" placeholder="Search recent foods" value={recentQuery()} onInput={setRecentQuery} />
           <Show when={shownRecent().length === 0}>
             <EmptyState>No recent foods match “{recentQuery().trim()}”.</EmptyState>

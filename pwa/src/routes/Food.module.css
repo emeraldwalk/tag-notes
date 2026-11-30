@@ -75,6 +75,24 @@
   gap: 0.4rem;
 }
 
+/* The heading with an action at its right end (Edit), like an iOS section header. */
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 var(--space-l);
+}
+
+.sectionHeader .sectionTitle {
+  padding: 0;
+}
+
+.sectionAction {
+  font-size: var(--font-footnote);
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
 .sectionTitle {
   margin: 0;
   padding: 0 var(--space-l);

@@ -1,5 +1,5 @@
 import { api, ApiError } from '../api';
-import type { FoodEntry, FoodStore } from './types';
+import type { FoodEntry, FoodName, FoodStore } from './types';
 
 /** The `FoodStore` over the Worker's `/api/foods`. */
 export function createHttpFoodStore(): FoodStore {
@@ -26,6 +26,12 @@ export function createHttpFoodStore(): FoodStore {
     },
     async listRecentDistinct() {
       return (await api<{ foods: FoodEntry[] }>('/foods/recent')).foods;
+    },
+    async listNames() {
+      return (await api<{ foods: FoodName[] }>('/foods/names')).foods;
+    },
+    async rename(from, name, servingSize) {
+      return (await api<{ updated: number }>('/foods/rename', { method: 'POST', body: { from, name, servingSize } })).updated;
     },
   };
 }

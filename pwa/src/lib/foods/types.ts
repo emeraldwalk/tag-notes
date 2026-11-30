@@ -33,6 +33,13 @@ export interface FoodTargets {
 /** What `POST /api/foods` and `PUT /api/foods/:id` take. */
 export type FoodInput = Omit<FoodEntry, 'id' | 'createdAt'>;
 
+/** A food in My Foods: its name, latest serving size, and how many entries use it. */
+export interface FoodName {
+  name: string;
+  servingSize?: string;
+  entries: number;
+}
+
 export interface FoodStore {
   list(): Promise<FoodEntry[]>;
   listByDate(date: string): Promise<FoodEntry[]>;
@@ -41,4 +48,8 @@ export interface FoodStore {
   remove(id: string): Promise<void>;
   /** Most recently logged entry for each distinct food name, newest first. */
   listRecentDistinct(): Promise<FoodEntry[]>;
+  /** Every food I've logged, once, alphabetically. */
+  listNames(): Promise<FoodName[]>;
+  /** Renames a food on every entry that has its name; resolves with how many changed. */
+  rename(from: string, name: string, servingSize: string): Promise<number>;
 }

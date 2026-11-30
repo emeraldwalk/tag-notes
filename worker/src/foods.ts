@@ -1,6 +1,6 @@
 import { type Context, Hono } from 'hono';
 import { InvalidExportFileError, parseFoodEntry, parseFoodTargets } from '../../pwa/src/lib/export';
-import type { FoodEntry, FoodTargets, ImportableFoodEntry } from '../../pwa/src/lib/foods/types';
+import type { FoodEntry, FoodName, FoodTargets, ImportableFoodEntry } from '../../pwa/src/lib/foods/types';
 import type { AppEnv } from './app';
 import { guardedInsert, type InsertGuard, invalid, readJson, toIso } from './body';
 import { jsonError } from './http';
@@ -24,6 +24,9 @@ const ORDER = 'ORDER BY COALESCE(eaten_at, created_at) DESC, created_at DESC';
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 /** Recent foods are a list of chips to tap; enough for anyone's repertoire, bounded for CPU. */
 const RECENT_LIMIT = 200;
+/** A food's name or serving size, renamed in My Foods. */
+const MAX_FOOD_NAME = 200;
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 export function toFood(r: FoodRow): FoodEntry {
   const food: FoodEntry = {
@@ -104,6 +107,46 @@ export function foodsApi(db: D1Database): Hono<AppEnv> {
       .bind(c.var.session.sub)
       .all<FoodRow>();
     return c.json({ foods: results.map(toFood) }, 200, noStore);
+  });
+
+  /** My Foods: each distinct name (case and spacing aside) with its latest serving size and how many entries use it. */
+  app.get('/foods/names', async (c) => {
+    const { results } = await db
+      .prepare(
+        `SELECT name, serving_size, n FROM (
+           SELECT name, serving_size,
+             ROW_NUMBER() OVER (PARTITION BY lower(trim(name)) ORDER BY created_at DESC) AS rn,
+             COUNT(*) OVER (PARTITION BY lower(trim(name))) AS n
+           FROM foods WHERE user_id = ?
+         ) WHERE rn = 1 ORDER BY lower(trim(name))`,
+      )
+      .bind(c.var.session.sub)
+      .all<{ name: string; serving_size: string | null; n: number }>();
+    const foods: FoodName[] = results.map((r) => ({ name: r.name, entries: r.n, ...(r.serving_size !== null ? { servingSize: r.serving_size } : {}) }));
+    return c.json({ foods }, 200, noStore);
+  });
+
+  /**
+   * Renames a food everywhere: every entry whose name is `from` (case and spacing aside) gets the new name and serving
+   * size. Their numbers stay. A name I already use merges the two.
+   */
+  app.post('/foods/rename', async (c) => {
+    const read = await readJson(c);
+    if (read instanceof Response) return read;
+    const body = read.value;
+    if (!isRecord(body)) return invalid('Expected { from, name, servingSize? }.');
+    const from = typeof body.from === 'string' ? body.from.trim() : '';
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const serving = body.servingSize === undefined || body.servingSize === null ? '' : body.servingSize;
+    if (!from) return invalid('from must be a food name.');
+    if (!name || name.length > MAX_FOOD_NAME) return invalid(`name must be 1–${MAX_FOOD_NAME} characters.`);
+    if (typeof serving !== 'string' || serving.trim().length > MAX_FOOD_NAME) return invalid(`servingSize must be at most ${MAX_FOOD_NAME} characters.`);
+    const res = await db
+      .prepare('UPDATE foods SET name = ?, serving_size = ?, updated_at = ? WHERE user_id = ? AND lower(trim(name)) = lower(?)')
+      .bind(name, serving.trim() || null, new Date().toISOString(), c.var.session.sub, from)
+      .run();
+    if (!res.meta.changes) return jsonError(404, 'not_found');
+    return c.json({ updated: res.meta.changes }, 200, noStore);
   });
 
   app.post('/foods', async (c) => {
