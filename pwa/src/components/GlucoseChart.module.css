@@ -41,6 +41,7 @@
 
 .yLabel,
 .xLabel,
+.extremeLabel,
 .laneLabel,
 .mealLabel {
   font-size: 10px;
@@ -62,7 +63,7 @@
 
 .curve {
   fill: none;
-  stroke: var(--color-glucose);
+  stroke: url(#glucose-curve-color);
   stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -93,4 +94,30 @@
   stroke: var(--color-accent);
   stroke-width: 1.5;
   stroke-dasharray: 4 3;
+}
+
+.stopNormal {
+  stop-color: var(--color-glucose);
+}
+
+/* Below the range (under 70 mg/dL). */
+.stopLow {
+  stop-color: var(--color-glucose-low);
+}
+
+/* The period's lowest and highest readings. */
+.extreme {
+  stroke: var(--color-secondary);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.extremeLabel {
+  text-anchor: end;
+  font-weight: 600;
+  /* A halo in the card's colour, so the label reads over the curve. */
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }

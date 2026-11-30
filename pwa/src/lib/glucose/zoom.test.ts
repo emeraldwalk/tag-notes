@@ -37,4 +37,11 @@ describe('tickStepMs', () => {
     expect(tickStepMs(6 * H)).toBe(H);
     expect(tickStepMs(H)).toBe(15 * 60_000);
   });
+
+  it('ticks by whole days for a week and by weeks for a month', () => {
+    expect(tickStepMs(25 * H)).toBe(3 * H); // a fall-back day
+    expect(tickStepMs(3 * 24 * H)).toBe(12 * H);
+    expect(tickStepMs(7 * 24 * H)).toBe(24 * H);
+    expect(tickStepMs(31 * 24 * H)).toBe(7 * 24 * H);
+  });
 });

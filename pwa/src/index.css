@@ -28,6 +28,7 @@
   --color-backdrop: rgb(0 0 0 / 0.35);
   --color-glucose: var(--color-accent); /* the glucose curve */
   --color-glucose-range: rgb(52 199 89 / 0.14); /* 70–180 band */
+  --color-glucose-low: var(--color-danger); /* the curve below 70 */
   --color-food: #ff9500; /* systemOrange: meal markers */
   --color-dose: #af52de; /* systemPurple: dose markers */
 

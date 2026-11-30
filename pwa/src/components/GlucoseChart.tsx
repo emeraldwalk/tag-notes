@@ -1,18 +1,22 @@
 import { createEffect, createSignal, For, on, Show } from 'solid-js';
 import type { Dose } from '../lib/meds/types';
 import { type Meal, RANGE_HIGH, RANGE_LOW, segments, type SeriesPoint } from '../lib/glucose/timeline';
-import { panWindow, type TimeWindow, tickStepMs, zoomWindow } from '../lib/glucose/zoom';
+import { DAY_MS, panWindow, type TimeWindow, tickStepMs, zoomWindow } from '../lib/glucose/zoom';
 import styles from './GlucoseChart.module.css';
 
 export interface GlucoseChartProps {
   series: SeriesPoint[];
-  /** The day shown, in ms: [start, end). */
+  /** The period shown (a day, week or month), in ms: [start, end). */
   start: number;
   end: number;
   meals: Meal[];
   doses: Dose[];
   /** Today: the current time in ms, drawn as a vertical line. */
   now?: number;
+  /** The meal and dose rows under the plot (the day view). Default true. */
+  markers?: boolean;
+  /** The zoom-out button's label. Default "Show all day". */
+  resetLabel?: string;
 }
 
 const W = 360;
@@ -23,7 +27,6 @@ const PLOT_H = 160;
 /** Two rows of markers under the plot: meals, then doses. */
 const LANE_H = 18;
 const AXIS_H = 16;
-const H = TOP + PLOT_H + AXIS_H + 2 * LANE_H + 4;
 const Y_MIN = 40;
 const Y_MAX = 300;
 const Y_TICKS = [RANGE_LOW, RANGE_HIGH, 250];
@@ -38,22 +41,31 @@ const DOUBLE_TAP_MS = 300;
 /** A pointer that moves less than this (px) between down and up is a tap. */
 const TAP_SLOP_PX = 8;
 
+/** "Tue 24" for daily ticks, "Nov 8" for weekly ones. */
+const dayTick = (t: Date, daily: boolean) =>
+  daily ? `${t.toLocaleDateString(undefined, { weekday: 'short' })} ${t.getDate()}` : t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+
 /**
- * Local clock labels (12a, 3a, 1:30p, …) across the visible window, every `tickStepMs` from the day's midnight. Placed
- * by real time, so DST days come out right.
+ * Labels across the visible window, every `tickStepMs` from the period's first midnight: local clock times (12a, 3a,
+ * 1:30p, …) or, for a day or more, dates. Over more than one day, midnight shows the date. Placed by local wall-clock
+ * time, so DST days come out right.
  */
-function ticks(dayStart: number, view: TimeWindow): { ts: number; label: string }[] {
-  const d = new Date(dayStart);
-  const stepMin = tickStepMs(view.end - view.start) / 60_000;
+function ticks(periodStart: number, view: TimeWindow, multiDay: boolean): { ts: number; label: string }[] {
+  const d = new Date(periodStart);
+  const step = tickStepMs(view.end - view.start);
   const out: { ts: number; label: string }[] = [];
   for (let k = 0; ; k++) {
-    const t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, k * stepMin);
+    const t =
+      step >= DAY_MS
+        ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + k * (step / DAY_MS))
+        : new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, k * (step / 60_000));
     const ts = t.getTime();
     if (ts >= view.end) break;
     if (ts < view.start) continue;
     const h = t.getHours();
     const m = t.getMinutes();
-    out.push({ ts, label: `${h % 12 === 0 ? 12 : h % 12}${m ? `:${String(m).padStart(2, '0')}` : ''}${h < 12 ? 'a' : 'p'}` });
+    if (step >= DAY_MS || (multiDay && h === 0 && m === 0)) out.push({ ts, label: dayTick(t, step <= DAY_MS) });
+    else out.push({ ts, label: `${h % 12 === 0 ? 12 : h % 12}${m ? `:${String(m).padStart(2, '0')}` : ''}${h < 12 ? 'a' : 'p'}` });
   }
   return out;
 }
@@ -71,7 +83,8 @@ function levels(xs: number[]): number[] {
 }
 
 /**
- * A day of glucose: the 70–180 band, the curve (broken at gaps), and meal and dose markers under it. Pinch (or
+ * A day, week or month of glucose: the 70–180 band, the curve (broken at gaps, red below 70), the period's min and max,
+ * and on a day, meal and dose markers under it. Pinch (or
  * ctrl/trackpad-pinch wheel) zooms the time axis, one finger drags it while zoomed, and a double tap or Reset shows
  * the whole day again. Vertical scrolling stays with the page.
  */
@@ -83,6 +96,16 @@ function GlucoseChart(props: GlucoseChartProps) {
   const zoomed = () => view().start > props.start || view().end < props.end;
 
   const PLOT_W = W - LEFT - RIGHT;
+  const markers = () => props.markers !== false;
+  const H = () => TOP + PLOT_H + AXIS_H + (markers() ? 2 * LANE_H : 0) + 4;
+  const multiDay = () => props.end - props.start > 26 * 60 * 60_000;
+  /** The period's lowest and highest readings. */
+  const extremes = () => {
+    const values = props.series.filter((p) => p.ts >= props.start && p.ts < props.end).map((p) => p.mgDl);
+    return values.length ? { min: Math.min(...values), max: Math.max(...values) } : undefined;
+  };
+  /** Where the curve turns red, as a share of the plot's height from the top. */
+  const lowStop = (y(RANGE_LOW) - TOP) / PLOT_H;
   const x = (ts: number) => LEFT + ((ts - view().start) / (view().end - view().start)) * PLOT_W;
   const visible = (ts: number) => ts >= view().start && ts <= view().end;
   const paths = () => {
@@ -174,9 +197,9 @@ function GlucoseChart(props: GlucoseChartProps) {
       <svg
         ref={svg}
         class={styles.chart}
-        viewBox={`0 0 ${W} ${H}`}
+        viewBox={`0 0 ${W} ${H()}`}
         role="img"
-        aria-label="Glucose for the day, with meals and doses. Pinch to zoom the time axis."
+        aria-label="Glucose over time, with its lowest and highest readings. Pinch to zoom the time axis."
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -185,8 +208,15 @@ function GlucoseChart(props: GlucoseChartProps) {
       >
         <defs>
           <clipPath id="glucose-plot">
-            <rect x={LEFT} y={0} width={PLOT_W} height={H} />
+            <rect x={LEFT} y={0} width={PLOT_W} height={H()} />
           </clipPath>
+          {/* In user space, so the colour changes at 70 mg/dL whatever a path's own extent. */}
+          <linearGradient id="glucose-curve-color" gradientUnits="userSpaceOnUse" x1={0} x2={0} y1={TOP} y2={TOP + PLOT_H}>
+            <stop class={styles.stopNormal} offset={0} />
+            <stop class={styles.stopNormal} offset={lowStop} />
+            <stop class={styles.stopLow} offset={lowStop} />
+            <stop class={styles.stopLow} offset={1} />
+          </linearGradient>
         </defs>
         <rect class={styles.range} x={LEFT} width={W - LEFT - RIGHT} y={y(RANGE_HIGH)} height={y(RANGE_LOW) - y(RANGE_HIGH)} />
         <For each={Y_TICKS}>
@@ -199,7 +229,7 @@ function GlucoseChart(props: GlucoseChartProps) {
             </>
           )}
         </For>
-        <For each={ticks(props.start, view())}>
+        <For each={ticks(props.start, view(), multiDay())}>
           {(t) => (
             <>
               <line class={styles.grid} x1={x(t.ts)} x2={x(t.ts)} y1={TOP} y2={axisY} />
@@ -210,6 +240,14 @@ function GlucoseChart(props: GlucoseChartProps) {
           )}
         </For>
         <line class={styles.axis} x1={LEFT} x2={W - RIGHT} y1={axisY} y2={axisY} />
+        <Show when={extremes()}>
+          {(e) => (
+            <>
+              <line class={styles.extreme} x1={LEFT} x2={W - RIGHT} y1={y(e().max)} y2={y(e().max)} />
+              <line class={styles.extreme} x1={LEFT} x2={W - RIGHT} y1={y(e().min)} y2={y(e().min)} />
+            </>
+          )}
+        </Show>
         <For each={mealMarks()}>
           {(m) => (
             <>
@@ -227,6 +265,19 @@ function GlucoseChart(props: GlucoseChartProps) {
         <g clip-path="url(#glucose-plot)">
           <For each={paths()}>{(d) => <path class={styles.curve} d={d} />}</For>
         </g>
+        {/* After the curve, so it never hides them. */}
+        <Show when={extremes()}>
+          {(e) => (
+            <>
+              <text class={styles.extremeLabel} x={W - RIGHT - 2} y={y(e().max) < TOP + 10 ? y(e().max) + 7 : y(e().max) - 6}>
+                max {e().max}
+              </text>
+              <text class={styles.extremeLabel} x={W - RIGHT - 2} y={y(e().min) > axisY - 10 ? y(e().min) - 6 : y(e().min) + 7}>
+                min {e().min}
+              </text>
+            </>
+          )}
+        </Show>
         <For each={doseMarks()}>
           {(m) => (
             <>
@@ -236,7 +287,7 @@ function GlucoseChart(props: GlucoseChartProps) {
             </>
           )}
         </For>
-        <Show when={props.doses.length > 0 || props.meals.length > 0}>
+        <Show when={markers() && (props.doses.length > 0 || props.meals.length > 0)}>
           <text class={styles.laneLabel} x={2} y={mealLaneY}>
             Meals
           </text>
@@ -247,7 +298,7 @@ function GlucoseChart(props: GlucoseChartProps) {
       </svg>
       <Show when={zoomed()}>
         <button type="button" class={styles.reset} onClick={() => setView(bounds())}>
-          Show all day
+          {props.resetLabel ?? 'Show all day'}
         </button>
       </Show>
     </div>
