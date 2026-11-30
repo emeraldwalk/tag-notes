@@ -108,7 +108,10 @@ export function interpretAnswer(answer: string, ctx: ParseContext): ProposalData
     return new Date(instant).toISOString();
   };
 
-  const foods = new Map(ctx.foods.map((f) => [f.name.trim().toLowerCase(), f]));
+  // Newest first, so on a clash after normalising, my latest food wins.
+  const foods = new Map<string, ParseContext['foods'][number]>();
+  for (const f of ctx.foods) if (!foods.has(foodKey(f.name))) foods.set(foodKey(f.name), f);
+  const lookup = (v: unknown) => (typeof v === 'string' && foodKey(v) !== '' ? foods.get(foodKey(v)) : undefined);
   const meds = new Map(ctx.medicines.map((m) => [m.id, m]));
   const out: ProposalData[] = [];
   let notes = 0;
@@ -120,7 +123,9 @@ export function interpretAnswer(answer: string, ctx: ParseContext): ProposalData
       if (typeof rawQuantity !== 'number' || !(rawQuantity > 0) || rawQuantity > MAX_QUANTITY) continue;
       const quantity = Math.round(rawQuantity * 100) / 100;
       const eatenAt = when(item.time, item.meal);
-      const mine = typeof item.myFood === 'string' ? foods.get(item.myFood.trim().toLowerCase()) : undefined;
+      // The model doesn't always fill in myFood ("Heavy cream" came back as a new food while my list had it), so its
+      // name is tried too.
+      const mine = lookup(item.myFood) ?? lookup(item.name);
       if (mine) {
         const known: ProposalData = {
           kind: 'food',
@@ -156,6 +161,22 @@ export function interpretAnswer(answer: string, ctx: ParseContext): ProposalData
     }
   }
   return out;
+}
+
+/**
+ * A food name for matching mine: lower case, letters and digits only, one space between words, and a plural "s"
+ * dropped ("Eggs" is "egg", "Heavy  Cream." is "heavy cream").
+ */
+export function foodKey(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(' ')
+    .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w))
+    .join(' ');
 }
 
 /** An instant's local date and wall-clock time in `timeZone`. */

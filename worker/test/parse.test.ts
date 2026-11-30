@@ -60,6 +60,25 @@ describe('mentionsTime', () => {
 });
 
 describe('interpretAnswer', () => {
+  it('matches my food by its name when the model leaves myFood out or words it a little differently', () => {
+    const c = { ...CTX, foods: [...CTX.foods, { name: 'Heavy cream', servingSize: '1 tbsp', protein: 0.4, calories: 51, carbs: 0.4 }] };
+    const out = interpretAnswer(
+      answer([
+        { kind: 'food', name: 'Heavy cream', myFood: null, quantity: 1 },
+        { kind: 'food', name: 'egg', myFood: 'Egg', quantity: 2 },
+        { kind: 'food', name: 'Orange Juice.', myFood: null },
+        { kind: 'food', name: 'Ice cream', myFood: null },
+      ]),
+      c,
+    );
+    expect(out.map((p) => (p.kind === 'food' ? [p.name, p.status] : []))).toEqual([
+      ['Heavy cream', 'known'],
+      ['Eggs', 'known'],
+      ['Orange juice', 'known'],
+      ['Ice cream', 'new'],
+    ]);
+  });
+
   it('times a named meal: the entry time within its part of the day, else its usual time on the latest day it passed', () => {
     const at = (occurredAt: string) => ({ ...CTX, text: 'lunch was a salad', occurredAt, receivedAt: occurredAt });
     const eaten = (meal: string, c: ParseContext) => interpretAnswer(answer([{ kind: 'food', name: 'Salad', meal, time: null }]), c)[0];
