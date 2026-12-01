@@ -91,8 +91,19 @@ function levels(xs: number[]): number[] {
 function GlucoseChart(props: GlucoseChartProps) {
   const bounds = (): TimeWindow => ({ start: props.start, end: props.end });
   const [view, setView] = createSignal<TimeWindow>(bounds());
-  // A new day shows all of it.
-  createEffect(on(() => [props.start, props.end], () => setView(bounds()), { defer: true }));
+  // A new period shows all of it. The end alone moving (today's edge following the clock) keeps a zoom, and widens
+  // the view only when it showed everything.
+  createEffect(
+    on(
+      () => [props.start, props.end] as const,
+      ([start], prev) => {
+        const v = view();
+        if (!prev || start !== prev[0] || (v.start <= prev[0] && v.end >= prev[1])) setView(bounds());
+        else setView(panWindow(v, bounds(), 0));
+      },
+      { defer: true },
+    ),
+  );
   const zoomed = () => view().start > props.start || view().end < props.end;
 
   const PLOT_W = W - LEFT - RIGHT;

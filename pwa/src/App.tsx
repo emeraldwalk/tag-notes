@@ -1,5 +1,5 @@
-import { Navigate, Route, Router } from '@solidjs/router'
-import type { JSX } from 'solid-js'
+import { Navigate, Route, Router, useLocation } from '@solidjs/router'
+import { createEffect, type JSX } from 'solid-js'
 import BottomNav from './components/BottomNav'
 import UpdateBanner from './components/UpdateBanner'
 import Food from './routes/Food'
@@ -12,9 +12,13 @@ import NoteCreate from './routes/NoteCreate'
 import NoteEditor from './routes/NoteEditor'
 import NoteHistory from './routes/NoteHistory'
 import Settings from './routes/Settings'
+import { lastTab, rememberTab } from './lib/lastTab'
 import styles from './App.module.css'
 
 function Shell(props: { children?: JSX.Element }) {
+  // The app opens at "/" (its start URL); that sends me back to the tab I was last on.
+  const location = useLocation()
+  createEffect(() => rememberTab(location.pathname))
   return (
     <div class={styles.shell}>
       <main class={styles.content}>{props.children}</main>
@@ -27,7 +31,7 @@ function Shell(props: { children?: JSX.Element }) {
 function App() {
   return (
     <Router root={Shell} base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-      <Route path="/" component={() => <Navigate href="/notes" />} />
+      <Route path="/" component={() => <Navigate href={lastTab()} />} />
       <Route path="/inbox" component={() => <Inbox view="new" />} />
       <Route path="/inbox/filed" component={() => <Inbox view="filed" />} />
       <Route path="/notes" component={NoteHistory} />

@@ -102,6 +102,17 @@ function Glucose() {
     const next = shiftPeriod(period(), day(), by, today);
     if (next) show({ day: next });
   };
+  /**
+   * Where today's chart ends: a little after now (the next whole hour at least 30 min on, and at least 6 h into the
+   * day), not midnight, so the morning's curve isn't squeezed into the left edge. A week or month ends after today.
+   */
+  const chartEnd = (start: number, end: number) => {
+    if (!holdsToday()) return end;
+    const t = now();
+    if (period() !== 'day') return Math.min(end, periodBounds('day', today).end);
+    const hour = 60 * 60_000;
+    return Math.min(end, Math.max(start + 6 * hour, Math.ceil((t + hour / 2) / hour) * hour));
+  };
   const label = () => {
     const p = period();
     return p === 'day' ? dayLabel(day()) : periodLabel(p, day());
@@ -176,7 +187,7 @@ function Glucose() {
                 <GlucoseChart
                   series={d().series}
                   start={d().start}
-                  end={d().end}
+                  end={chartEnd(d().start, d().end)}
                   meals={d().meals}
                   doses={d().doses}
                   now={holdsToday() ? now() : undefined}

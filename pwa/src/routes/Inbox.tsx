@@ -161,7 +161,7 @@ function Inbox(props: InboxProps) {
       trailing={isNewView() ? <NavButton href="/inbox/filed">Filed</NavButton> : undefined}
     >
       <Show when={isNewView()}>
-        <CaptureBox onSave={handleSave} />
+        <CaptureBox onSave={handleSave} autofocus />
       </Show>
 
       <Message kind="error" text={error()} />
