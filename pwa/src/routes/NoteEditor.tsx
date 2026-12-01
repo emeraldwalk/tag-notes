@@ -11,7 +11,7 @@ function NoteEditor() {
   const params = useParams();
   const [search] = useSearchParams();
   const id = () => params.id ?? '';
-  const back = () => (search.from === 'inbox' ? { href: '/inbox', label: 'Inbox' } : { href: '/notes', label: 'Notes' });
+  const back = () => (search.from === 'inbox' ? { href: '/inbox', label: 'Today' } : { href: '/notes', label: 'Notes' });
 
   const [note] = createResource(id, (noteId) => noteStore.get(noteId));
 

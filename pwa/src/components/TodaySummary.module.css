@@ -1,0 +1,72 @@
+/* Health-app style summary tiles: food across the top, glucose and meds side by side under it. */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-s);
+}
+
+.tile {
+  --tile-accent: var(--color-accent);
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-m);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-label);
+  text-decoration: none;
+  transition: box-shadow 400ms ease;
+}
+
+.food {
+  --tile-accent: var(--color-food);
+  grid-column: 1 / -1;
+}
+
+.glucose {
+  --tile-accent: var(--color-glucose);
+}
+
+.meds {
+  --tile-accent: var(--color-dose);
+}
+
+.label {
+  font-size: var(--font-footnote);
+  font-weight: 600;
+  color: var(--tile-accent);
+}
+
+.value {
+  font-size: var(--font-title);
+  font-weight: 700;
+}
+
+.detail {
+  font-size: var(--font-footnote);
+  color: var(--color-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* Just updated by something I logged: a ring in the tile's colour that fades. */
+.changed {
+  box-shadow: 0 0 0 2px var(--tile-accent);
+  animation: pulse 600ms ease-out 2;
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 4px var(--tile-accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
+  }
+
+  .changed {
+    animation: none;
+  }
+}

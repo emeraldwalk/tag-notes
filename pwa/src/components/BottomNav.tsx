@@ -13,7 +13,7 @@ interface Tab {
 const TABS: Tab[] = [
   {
     href: '/inbox',
-    label: 'Inbox',
+    label: 'Today',
     badge: inboxCount,
     icon: () => (
       <>

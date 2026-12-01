@@ -1,6 +1,7 @@
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import Button from '../components/Button';
 import CaptureBox from '../components/CaptureBox';
+import TodaySummary from '../components/TodaySummary';
 import EmptyState from '../components/EmptyState';
 import ListSection from '../components/ListSection';
 import Message from '../components/Message';
@@ -98,6 +99,9 @@ function Inbox(props: InboxProps) {
   };
   onCleanup(() => clearTimeout(pollTimer));
 
+  /** Bumped after each action, so the Today tiles show what it logged. */
+  const [logged, setLogged] = createSignal(0);
+
   /** Runs an action on one entry; on success replaces or removes it here and refreshes the tab's count. */
   const act = async (entry: RawEntry, action: () => Promise<RawEntry | undefined>) => {
     setBusyId(entry.id);
@@ -110,6 +114,7 @@ function Inbox(props: InboxProps) {
         updated && belongs(updated) ? list.map((e) => (e.id === entry.id ? updated : e)) : list.filter((e) => e.id !== entry.id),
       );
       void refreshInboxCount();
+      setLogged((n) => n + 1);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -155,13 +160,14 @@ function Inbox(props: InboxProps) {
 
   return (
     <Page
-      title={isNewView() ? 'Inbox' : 'Filed'}
+      title={isNewView() ? 'Today' : 'Filed'}
       large={isNewView()}
-      back={isNewView() ? undefined : { href: '/inbox', label: 'Inbox' }}
+      back={isNewView() ? undefined : { href: '/inbox', label: 'Today' }}
       trailing={isNewView() ? <NavButton href="/inbox/filed">Filed</NavButton> : undefined}
     >
       <Show when={isNewView()}>
         <CaptureBox onSave={handleSave} autofocus />
+        <TodaySummary version={logged()} />
       </Show>
 
       <Message kind="error" text={error()} />
@@ -175,7 +181,7 @@ function Inbox(props: InboxProps) {
             </EmptyState>
           }
         >
-          <ListSection>
+          <ListSection title={isNewView() ? 'Inbox' : undefined}>
             <For each={entries()}>
               {(entry) => (
                 <RawEntryCard
