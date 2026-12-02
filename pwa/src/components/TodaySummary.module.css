@@ -49,6 +49,81 @@
   overflow-wrap: anywhere;
 }
 
+/* A line of the food tile: "18g of 150g protein" ... "132g left", and a bar under it. */
+.foodRow {
+  --bar: var(--color-food);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: var(--space-s);
+  margin-top: 4px;
+}
+
+.eaten {
+  font-size: var(--font-footnote);
+  color: var(--color-secondary);
+}
+
+.eaten b {
+  font-size: var(--font-title);
+  font-weight: 700;
+  color: var(--color-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.side {
+  font-size: var(--font-footnote);
+  color: var(--color-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--color-fill);
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--bar);
+}
+
+.calories {
+  --bar: var(--color-calories);
+}
+
+.carbs {
+  --bar: var(--color-success);
+}
+
+.near {
+  --bar: var(--color-caution);
+}
+
+.over {
+  --bar: var(--color-danger);
+}
+
+.over .side {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.last {
+  margin-top: 6px;
+  font-size: var(--font-footnote);
+  color: var(--color-secondary);
+}
+
+.last b {
+  color: var(--color-label);
+}
+
 /* Just updated by something I logged: a ring in the tile's colour that fades. */
 .changed {
   box-shadow: 0 0 0 2px var(--tile-accent);

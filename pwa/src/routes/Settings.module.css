@@ -13,3 +13,9 @@
 .hiddenInput {
   display: none;
 }
+
+.hint {
+  margin: 0;
+  font-size: var(--font-footnote);
+  color: var(--color-secondary);
+}

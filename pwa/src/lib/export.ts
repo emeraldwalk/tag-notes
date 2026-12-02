@@ -196,7 +196,13 @@ export function parseFoodTargets(value: unknown): FoodTargets {
       '"foodTargets" must have "protein" and "calories" numbers ≥ 0.',
     );
   }
-  return { protein: value['protein'], calories: value['calories'] };
+  const carbsMax = value['carbsMax'];
+  if (carbsMax !== undefined && carbsMax !== null && !isNonNegativeNumber(carbsMax)) {
+    throw new InvalidExportFileError('"foodTargets" "carbsMax" must be a number ≥ 0 when set.');
+  }
+  const targets: FoodTargets = { protein: value['protein'], calories: value['calories'] };
+  if (typeof carbsMax === 'number') targets.carbsMax = carbsMax;
+  return targets;
 }
 
 /** Longest medicine name or dose text accepted (free text, but not an essay). */

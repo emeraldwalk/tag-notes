@@ -34,6 +34,8 @@ function Settings() {
   const [busy, setBusy] = createSignal(false);
   const [proteinTarget, setProteinTarget] = createSignal('');
   const [calorieTarget, setCalorieTarget] = createSignal('');
+  /** "" = no carb limit. */
+  const [carbsMax, setCarbsMax] = createSignal('');
   // Each medicine section reloads when the other changes the list.
   const [medicinesVersion, setMedicinesVersion] = createSignal(0);
   const [convertVersion, setConvertVersion] = createSignal(0);
@@ -56,6 +58,7 @@ function Settings() {
       const targets = await getFoodTargets();
       setProteinTarget(String(targets.protein));
       setCalorieTarget(String(targets.calories));
+      setCarbsMax(targets.carbsMax === undefined ? '' : String(targets.carbsMax));
     } catch (err) {
       setTargetsStatus({ kind: 'error', message: errorMessage(err) });
     }
@@ -76,6 +79,7 @@ function Settings() {
       await setFoodTargets({
         protein: Number(proteinTarget()) || 0,
         calories: Number(calorieTarget()) || 0,
+        ...(carbsMax().trim() !== '' && Number.isFinite(Number(carbsMax())) ? { carbsMax: Math.max(0, Number(carbsMax())) } : {}),
       });
       setTargetsStatus({ kind: 'success', message: 'Saved.' });
     } catch (err) {
@@ -156,6 +160,16 @@ function Settings() {
               <input type="number" inputmode="decimal" value={calorieTarget()} onInput={(event) => setCalorieTarget(event.currentTarget.value)} />
             </Field>
           </div>
+          <Field label="Max carbs per day (g)">
+            <input
+              type="number"
+              inputmode="decimal"
+              placeholder="No limit"
+              value={carbsMax()}
+              onInput={(event) => setCarbsMax(event.currentTarget.value)}
+            />
+          </Field>
+          <p class={styles.hint}>A ceiling to stay under: the Today card shows how close you are, never what's left to eat.</p>
           <Message kind={targetsStatus()?.kind ?? 'success'} text={targetsStatus()?.message} />
           <Button type="submit">Save Targets</Button>
         </ListSection>

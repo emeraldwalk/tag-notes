@@ -28,6 +28,8 @@ export interface ImportableFoodEntry {
 export interface FoodTargets {
   protein: number;
   calories: number;
+  /** A ceiling to stay under (grams a day), not a goal; absent = none set. */
+  carbsMax?: number;
 }
 
 /** What `POST /api/foods` and `PUT /api/foods/:id` take. */

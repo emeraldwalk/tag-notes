@@ -99,6 +99,12 @@ describe('foods API signed in', () => {
     expect(await put.json()).toEqual({ targets: { protein: 140, calories: 1900 } });
     expect(await (await send(h, jar, '/api/food-targets')).json()).toEqual({ targets: { protein: 140, calories: 1900 } });
     expect((await sendJson(h, jar, 'PUT', '/api/food-targets', { protein: -1, calories: 1 })).status).toBe(400);
+    const withMax = await sendJson(h, jar, 'PUT', '/api/food-targets', { protein: 140, calories: 1900, carbsMax: 20 });
+    expect(await withMax.json()).toEqual({ targets: { protein: 140, calories: 1900, carbsMax: 20 } });
+    expect(await (await send(h, jar, '/api/food-targets')).json()).toEqual({ targets: { protein: 140, calories: 1900, carbsMax: 20 } });
+    expect((await sendJson(h, jar, 'PUT', '/api/food-targets', { protein: 1, calories: 1, carbsMax: -5 })).status).toBe(400);
+    await sendJson(h, jar, 'PUT', '/api/food-targets', { protein: 140, calories: 1900 });
+    expect(await (await send(h, jar, '/api/food-targets')).json()).toEqual({ targets: { protein: 140, calories: 1900 } });
 
     const other = await signIn(h, new Jar(), 'sub-other');
     expect(await (await send(h, other, '/api/food-targets')).json()).toEqual({ targets: null });

@@ -301,8 +301,14 @@ export function foodsApi(db: D1Database): Hono<AppEnv> {
   });
 
   app.get('/food-targets', async (c) => {
-    const row = await db.prepare('SELECT protein, calories FROM food_targets WHERE user_id = ?').bind(c.var.session.sub).first<FoodTargets>();
-    return c.json({ targets: row ? { protein: row.protein, calories: row.calories } : null }, 200, noStore);
+    const row = await db
+      .prepare('SELECT protein, calories, carbs_max FROM food_targets WHERE user_id = ?')
+      .bind(c.var.session.sub)
+      .first<{ protein: number; calories: number; carbs_max: number | null }>();
+    const targets: FoodTargets | null = row
+      ? { protein: row.protein, calories: row.calories, ...(row.carbs_max !== null ? { carbsMax: row.carbs_max } : {}) }
+      : null;
+    return c.json({ targets }, 200, noStore);
   });
 
   app.put('/food-targets', async (c) => {
@@ -325,7 +331,7 @@ export function foodsApi(db: D1Database): Hono<AppEnv> {
 export const upsertTargets = (db: D1Database, userId: string, t: FoodTargets) =>
   db
     .prepare(
-      `INSERT INTO food_targets (user_id, protein, calories) VALUES (?, ?, ?)
-       ON CONFLICT (user_id) DO UPDATE SET protein = excluded.protein, calories = excluded.calories`,
+      `INSERT INTO food_targets (user_id, protein, calories, carbs_max) VALUES (?, ?, ?, ?)
+       ON CONFLICT (user_id) DO UPDATE SET protein = excluded.protein, calories = excluded.calories, carbs_max = excluded.carbs_max`,
     )
-    .bind(userId, t.protein, t.calories);
+    .bind(userId, t.protein, t.calories, t.carbsMax ?? null);

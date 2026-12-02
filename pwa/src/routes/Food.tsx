@@ -155,7 +155,10 @@ function Food() {
           <span>
             {Math.round(totals().calories)} / {targets().calories} cal
           </span>
-          <span>{Math.round(totals().carbs)}g carbs</span>
+          <span classList={{ [styles.overText]: targets().carbsMax !== undefined && totals().carbs > targets().carbsMax! }}>
+            {Math.round(totals().carbs)}
+            {targets().carbsMax !== undefined ? ` / ${targets().carbsMax}g max carbs` : 'g carbs'}
+          </span>
         </div>
       </div>
 
