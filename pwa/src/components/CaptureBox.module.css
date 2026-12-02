@@ -1,16 +1,60 @@
 .form {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-s);
-  align-items: end;
+}
+
+/* The box with its send button inside, at the bottom right, like Messages. */
+.field {
+  position: relative;
 }
 
 .textarea {
+  display: block;
+  width: 100%;
   min-height: 3.5rem;
+  resize: none;
+  padding-right: calc(var(--space-s) + 34px + var(--space-s));
 }
 
-.message {
-  grid-column: 1 / -1;
+.send {
+  position: absolute;
+  right: var(--space-s);
+  bottom: var(--space-s);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: #fff;
+  cursor: pointer;
+}
+
+/* A bigger tap target than the circle. */
+.send::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
+
+.send svg {
+  width: 20px;
+  height: 20px;
+}
+
+.send:disabled {
+  background: var(--color-fill);
+  color: var(--color-tertiary);
+  cursor: default;
+}
+
+.send.sending {
+  background: var(--color-accent);
+  color: #fff;
+  opacity: 0.5;
 }
 
 .message:empty {

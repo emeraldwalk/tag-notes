@@ -1,6 +1,5 @@
 import { createSignal, onMount } from 'solid-js';
 import { errorMessage } from '../lib/api';
-import Button from './Button';
 import Message from './Message';
 import styles from './CaptureBox.module.css';
 
@@ -11,7 +10,7 @@ export interface CaptureBoxProps {
   autofocus?: boolean;
 }
 
-/** The Inbox's "say or type anything" box: saves the text word for word as a raw entry. */
+/** The Today tab's "say or type anything" box: sends the text word for word as a raw entry (the arrow, or Return). */
 function CaptureBox(props: CaptureBoxProps) {
   const [text, setText] = createSignal('');
   const [saving, setSaving] = createSignal(false);
@@ -41,18 +40,36 @@ function CaptureBox(props: CaptureBoxProps) {
 
   return (
     <form class={styles.form} onSubmit={(event) => void handleSubmit(event)}>
-      <textarea
-        ref={input}
-        class={styles.textarea}
-        placeholder="Say or type anything"
-        aria-label="New inbox entry"
-        rows={2}
-        value={text()}
-        onInput={(event) => setText(event.currentTarget.value)}
-      />
-      <Button type="submit" disabled={saving() || text().trim() === ''}>
-        {saving() ? 'Saving…' : 'Save'}
-      </Button>
+      <div class={styles.field}>
+        <textarea
+          ref={input}
+          class={styles.textarea}
+          placeholder="Say or type anything"
+          aria-label="New inbox entry"
+          rows={2}
+          enterkeyhint="send"
+          value={text()}
+          onInput={(event) => setText(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            // Return sends, like a chat box (the keyboard labels it "send"); Shift+Return is a new line.
+            if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }
+          }}
+        />
+        <button
+          type="submit"
+          class={styles.send}
+          classList={{ [styles.sending]: saving() }}
+          disabled={saving() || text().trim() === ''}
+          aria-label={saving() ? 'Sending' : 'Send'}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 19V5M6 11l6-6 6 6" />
+          </svg>
+        </button>
+      </div>
       <div class={styles.message}>
         <Message kind="error" text={error()} />
       </div>
