@@ -1,15 +1,16 @@
-/* Health-app style summary tiles: food across the top, glucose and meds side by side under it. */
+/* KPI cards, two to a row: goals (protein, calories), then ranges (glucose, carbs). */
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-s);
 }
 
-.tile {
-  --tile-accent: var(--color-accent);
+.card {
+  --card-accent: var(--color-accent);
+  --bar: var(--card-accent);
   display: grid;
   align-content: start;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
   padding: var(--space-m);
   border-radius: var(--radius-card);
@@ -19,28 +20,40 @@
   transition: box-shadow 400ms ease;
 }
 
-.food {
-  --tile-accent: var(--color-food);
-  grid-column: 1 / -1;
+.protein {
+  --card-accent: var(--color-food);
+}
+
+.calories {
+  --card-accent: var(--color-calories);
 }
 
 .glucose {
-  --tile-accent: var(--color-glucose);
+  --card-accent: var(--color-glucose);
 }
 
-.meds {
-  --tile-accent: var(--color-dose);
+.carbs {
+  --card-accent: var(--color-success-text);
 }
 
 .label {
   font-size: var(--font-footnote);
   font-weight: 600;
-  color: var(--tile-accent);
+  color: var(--card-accent);
 }
 
 .value {
-  font-size: var(--font-title);
+  font-size: 1.6rem;
   font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.value small {
+  font-size: var(--font-subhead);
+  font-weight: 500;
+  color: var(--color-secondary);
 }
 
 .detail {
@@ -49,38 +62,25 @@
   overflow-wrap: anywhere;
 }
 
-/* A line of the food tile: "18g of 150g protein" ... "132g left", and a bar under it. */
-.foodRow {
-  --bar: var(--color-food);
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  column-gap: var(--space-s);
-  margin-top: 4px;
+/* Out of range or over: the number (and the note) go red. */
+.outValue {
+  color: var(--color-danger);
 }
 
-.eaten {
-  font-size: var(--font-footnote);
-  color: var(--color-secondary);
+.outText,
+.out .detail {
+  color: var(--color-danger);
+  font-weight: 600;
 }
 
-.eaten b {
-  font-size: var(--font-title);
-  font-weight: 700;
-  color: var(--color-label);
-  font-variant-numeric: tabular-nums;
+.out {
+  --bar: var(--color-danger);
 }
 
-.side {
-  font-size: var(--font-footnote);
-  color: var(--color-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
+/* A goal's bar. */
 .bar {
-  grid-column: 1 / -1;
   height: 6px;
-  margin-top: 4px;
+  margin: 4px 0 2px;
   overflow: hidden;
   border-radius: 3px;
   background: var(--color-fill);
@@ -93,51 +93,79 @@
   background: var(--bar);
 }
 
-.calories {
-  --bar: var(--color-calories);
+/* A range's track: the range shaded, a dot at the value. */
+.track {
+  position: relative;
+  height: 6px;
+  margin: 8px 0 0;
+  border-radius: 3px;
+  background: var(--color-fill);
 }
 
-.carbs {
-  --bar: var(--color-success);
+.band,
+.nearBand {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: var(--color-range-band);
+}
+
+.nearBand {
+  background: var(--color-caution-band);
+}
+
+.dot {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.ok {
+  background: var(--color-success);
 }
 
 .near {
-  --bar: var(--color-caution);
+  background: var(--color-caution);
 }
 
-.over {
-  --bar: var(--color-danger);
+.bad {
+  background: var(--color-danger);
 }
 
-.over .side {
-  color: var(--color-danger);
-  font-weight: 600;
-}
-
-.last {
-  margin-top: 6px;
-  font-size: var(--font-footnote);
+.ticks {
+  position: relative;
+  height: 1.2em;
+  margin-top: 4px;
+  font-size: var(--font-caption);
   color: var(--color-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
-.last b {
-  color: var(--color-label);
+.ticks span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
 }
 
-/* Just updated by something I logged: a ring in the tile's colour that fades. */
+/* Just updated by something I logged: a ring in the card's colour that fades. */
 .changed {
-  box-shadow: 0 0 0 2px var(--tile-accent);
+  box-shadow: 0 0 0 2px var(--card-accent);
   animation: pulse 600ms ease-out 2;
 }
 
 @keyframes pulse {
   50% {
-    box-shadow: 0 0 0 4px var(--tile-accent);
+    box-shadow: 0 0 0 4px var(--card-accent);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tile {
+  .card {
     transition: none;
   }
 

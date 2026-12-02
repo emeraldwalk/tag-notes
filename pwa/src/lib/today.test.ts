@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { carbLevel, fill, leftOrOver, summarize } from './today';
+import { carbLevel, fill, glucoseLevel, leftOrOver, summarize, trackAt } from './today';
 
 const food = (protein: number, calories: number, carbs: number, quantity = 1, name = 'x', createdAt = '') =>
   ({ id: 'f', name, quantity, protein, calories, carbs, date: '2026-12-01', createdAt }) as const;
-const dose = (name: string, takenAt: string) => ({ id: name, medicineName: name, takenAt, source: 'tap', createdAt: takenAt }) as const;
 
 describe('summarize', () => {
-  it('works out food eaten, the last entry logged, the latest reading and time in range, and today’s doses', () => {
+  it('works out food eaten, the latest reading and and time in range', () => {
     const s = summarize({
       foods: [food(30, 400, 10, 2, 'Steak', '2026-12-01T19:00:00Z'), food(20, 100, 5, 1, 'Eggs', '2026-12-01T13:00:00Z')],
       targets: { protein: 150, calories: 800 },
@@ -15,20 +14,17 @@ describe('summarize', () => {
         { ts: 100, mgDl: 120, trend: 3 },
         { ts: 200, mgDl: 60, trend: 2 },
       ],
-      doses: [dose('B', '2026-12-01T15:00:00Z'), dose('A', '2026-12-01T13:00:00Z')],
       start: 100,
       now: 250,
     });
     expect(s.food).toEqual({
       protein: 80, calories: 900, carbs: 25, targets: { protein: 150, calories: 800 }, entries: 2,
-      last: { name: 'Steak', quantity: 2, protein: 60, calories: 800, carbs: 20 },
     });
     expect(s.glucose).toEqual({ latest: { ts: 200, mgDl: 60, trend: 2 }, inRange: 0.5 });
-    expect(s.meds).toMatchObject({ count: 2, last: { medicineName: 'B' } });
   });
 
   it('has no glucose without readings today', () => {
-    expect(summarize({ foods: [], targets: { protein: 1, calories: 1 }, series: [], doses: [], start: 0, now: 1 }).glucose).toBeNull();
+    expect(summarize({ foods: [], targets: { protein: 1, calories: 1 }, series: [], start: 0, now: 1 }).glucose).toBeNull();
   });
 
   it('fills a bar up to its target, and grades carbs against the limit', () => {
@@ -36,6 +32,12 @@ describe('summarize', () => {
     expect(fill(200, 150)).toBe(1);
     expect(fill(0, 0)).toBe(0);
     expect([carbLevel(5, 20), carbLevel(15, 20), carbLevel(20, 20), carbLevel(21, 20), carbLevel(1, 0)]).toEqual(['low', 'near', 'near', 'over', 'over']);
+  });
+
+  it('places a value on a range track, and grades glucose against 70–180', () => {
+    expect(trackAt(112, 40, 300)).toBeCloseTo(72 / 260);
+    expect([trackAt(20, 40, 300), trackAt(400, 40, 300)]).toEqual([0, 1]);
+    expect([glucoseLevel(69), glucoseLevel(70), glucoseLevel(180), glucoseLevel(181)]).toEqual(['low', 'in', 'in', 'high']);
   });
 
   it('says left or over', () => {

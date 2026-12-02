@@ -32,6 +32,9 @@
   --color-food: #ff9500; /* systemOrange: meal markers, protein */
   --color-calories: #ff2d55; /* systemPink */
   --color-caution: #ffcc00; /* systemYellow: carbs close to their limit */
+  --color-caution-band: rgb(255 204 0 / 0.35);
+  --color-range-band: rgb(52 199 89 / 0.25); /* a range card's in-range stretch */
+  --color-success-text: #248a3d; /* green that reads as text on white */
   --color-dose: #af52de; /* systemPurple: dose markers */
 
   --font-body: 1rem;
@@ -88,6 +91,9 @@
     --color-food: #ff9f0a;
     --color-calories: #ff375f;
     --color-caution: #ffd60a;
+    --color-caution-band: rgb(255 214 10 / 0.3);
+    --color-range-band: rgb(48 209 88 / 0.3);
+    --color-success-text: #30d158;
     --color-dose: #bf5af2;
   }
 }
