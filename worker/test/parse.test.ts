@@ -338,6 +338,14 @@ describe('parsing', () => {
     expect(run).toMatchObject({ model_ref: 'workers-ai/@cf/test/fake', input_tokens: 100, output_tokens: 20 });
   });
 
+  it('knows a food I defined in My Foods but never logged', async () => {
+    const jar = await signIn(h, new Jar());
+    await sendJson(h, jar, 'PUT', '/api/foods/saved', { name: 'Tofu', servingSize: '100g', protein: 8, calories: 76, carbs: 2 });
+    const e = await parsedEntry(jar, 'some tofu', [{ kind: 'food', name: 'Tofu', myFood: 'Tofu', quantity: 1 }]);
+    expect(h.modelCalls[0]!.messages[1]!.content).toContain('- Tofu | serving 100g');
+    expect(e.parse!.proposals[0]!.data).toMatchObject({ status: 'known', name: 'Tofu', protein: 8, calories: 76, carbs: 2 });
+  });
+
   it('parses text from a capture source too, and keeps the entry when the model fails', async () => {
     const jar = await signIn(h, new Jar());
     const { secret } = (await (await sendJson(h, jar, 'POST', '/api/ingest-tokens', { name: 'Siri' })).json()) as { secret: string };

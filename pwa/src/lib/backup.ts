@@ -13,23 +13,25 @@ import { noteStore } from './notes/store-instance';
  */
 
 export async function exportAll(): Promise<ExportFileV2> {
-  const [notes, foods, foodTargets, medicines, doses, rawEntries] = await Promise.all([
+  const [notes, foods, foodTargets, savedFoods, medicines, doses, rawEntries] = await Promise.all([
     noteStore.list(),
     foodStore.list(),
     getFoodTargets(),
+    foodStore.listSaved(),
     medsStore.listMedicines(),
     medsStore.listDoses(),
     listAllRawEntries(inboxStore),
   ]);
   // Parse runs and proposals (plan 10) are working state, not exported; what they made is.
   const entries = rawEntries.map(({ parse: _parse, ...entry }) => entry);
-  return buildExportFile({ notes, foods, foodTargets, medicines, doses, rawEntries: entries });
+  return buildExportFile({ notes, foods, foodTargets, savedFoods, medicines, doses, rawEntries: entries });
 }
 
 export interface ImportResult {
   notes: number;
   foods: number;
   targets: boolean;
+  savedFoods: number;
   medicines: number;
   doses: number;
   rawEntries: number;
@@ -37,7 +39,7 @@ export interface ImportResult {
   skipped: number;
 }
 
-/** Rows (notes, foods, medicines, doses, raw entries) per request, so each import request stays well inside the Worker's 10 ms of CPU. */
+/** Rows (notes, foods, saved foods, medicines, doses, raw entries) per request, so each import request stays well inside the Worker's 10 ms of CPU. */
 export const IMPORT_CHUNK = 25; // measured in production (2026-11-25): 200 rows 16 ms; 50 notes 10 ms, 50 mixed 6 ms
 
 /**
@@ -46,11 +48,12 @@ export const IMPORT_CHUNK = 25; // measured in production (2026-11-25): 200 rows
  * already validated by `parseExportFile`; the server validates again.
  */
 export async function importBundle(bundle: ImportBundle): Promise<ImportResult> {
-  const total: ImportResult = { notes: 0, foods: 0, targets: false, medicines: 0, doses: 0, rawEntries: 0, skipped: 0 };
+  const total: ImportResult = { notes: 0, foods: 0, targets: false, savedFoods: 0, medicines: 0, doses: 0, rawEntries: 0, skipped: 0 };
   // In this order, so medicines are saved before (or with) the doses that link to them.
   const rows = [
     ...bundle.notes.map((row) => ({ kind: 'notes' as const, row })),
     ...bundle.foods.map((row) => ({ kind: 'foods' as const, row })),
+    ...bundle.savedFoods.map((row) => ({ kind: 'savedFoods' as const, row })),
     ...bundle.medicines.map((row) => ({ kind: 'medicines' as const, row })),
     ...bundle.doses.map((row) => ({ kind: 'doses' as const, row })),
     ...bundle.rawEntries.map((row) => ({ kind: 'rawEntries' as const, row })),
@@ -69,6 +72,7 @@ export async function importBundle(bundle: ImportBundle): Promise<ImportResult> 
     total.notes += result.notes;
     total.foods += result.foods;
     total.targets ||= result.targets;
+    total.savedFoods += result.savedFoods ?? 0;
     total.medicines += result.medicines;
     total.doses += result.doses;
     total.rawEntries += result.rawEntries;

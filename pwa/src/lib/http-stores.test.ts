@@ -145,8 +145,8 @@ describe('importBundle', () => {
       json({ notes: 200, foods: 0, targets: false, medicines: 0, doses: 0, rawEntries: 0, skipped: 0 }),
       json({ notes: 4, foods: 1, targets: true, medicines: 0, doses: 0, rawEntries: 0, skipped: 1 }),
     );
-    const result = await importBundle({ notes, foods, foodTargets: { protein: 1, calories: 2 }, medicines: [], doses: [], rawEntries: [] });
-    expect(result).toEqual({ notes: 204, foods: 1, targets: true, medicines: 0, doses: 0, rawEntries: 0, skipped: 1 });
+    const result = await importBundle({ notes, foods, foodTargets: { protein: 1, calories: 2 }, savedFoods: [], medicines: [], doses: [], rawEntries: [] });
+    expect(result).toEqual({ notes: 204, foods: 1, targets: true, savedFoods: 0, medicines: 0, doses: 0, rawEntries: 0, skipped: 1 });
     expect(calls).toHaveLength(2);
     const [first, second] = calls.map((c) => c.body as Record<string, unknown[]>);
     expect(calls.every((c) => c.url === '/api/import' && c.method === 'POST')).toBe(true);
@@ -159,7 +159,7 @@ describe('importBundle', () => {
 
   it('posts once for an empty file', async () => {
     answers.push(json({ notes: 0, foods: 0, targets: false, medicines: 0, doses: 0, rawEntries: 0, skipped: 0 }));
-    await importBundle({ notes: [], foods: [], medicines: [], doses: [], rawEntries: [] });
+    await importBundle({ notes: [], foods: [], savedFoods: [], medicines: [], doses: [], rawEntries: [] });
     expect(calls).toHaveLength(1);
     expect(calls[0]!.body).toMatchObject({ notes: [] });
   });
@@ -172,7 +172,7 @@ describe('importBundle', () => {
       json({ notes: 199, foods: 0, targets: false, medicines: 1, doses: 0, rawEntries: 0, skipped: 0 }),
       json({ notes: 0, foods: 0, targets: false, medicines: 0, doses: 1, rawEntries: 0, skipped: 0 }),
     );
-    const result = await importBundle({ notes, foods: [], medicines: [medicine], doses: [dose], rawEntries: [] });
+    const result = await importBundle({ notes, foods: [], savedFoods: [], medicines: [medicine], doses: [dose], rawEntries: [] });
     expect(result).toMatchObject({ notes: 199, medicines: 1, doses: 1 });
     const [first, second] = calls.map((c) => c.body as Record<string, unknown[]>);
     expect(first!['medicines']).toEqual([medicine]);
@@ -236,7 +236,7 @@ describe('importBundle with raw entries', () => {
   it('sends raw entries last and adds up their count', async () => {
     const entry = { text: 'x', source: 'app', occurredAt: '2026-11-24T14:00:00.000Z', status: 'new' as const };
     answers.push(json({ notes: 1, foods: 0, targets: false, medicines: 0, doses: 0, rawEntries: 1, skipped: 0 }));
-    const result = await importBundle({ notes: [{ rawText: 'N' }], foods: [], medicines: [], doses: [], rawEntries: [entry] });
+    const result = await importBundle({ notes: [{ rawText: 'N' }], foods: [], savedFoods: [], medicines: [], doses: [], rawEntries: [entry] });
     expect(result).toMatchObject({ notes: 1, rawEntries: 1 });
     expect(calls[0]!.body).toMatchObject({ notes: [{ rawText: 'N' }], rawEntries: [entry] });
   });

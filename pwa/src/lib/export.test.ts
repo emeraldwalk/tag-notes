@@ -198,7 +198,7 @@ describe('parseExportFile', () => {
   it('parses a bare array of notes', () => {
     const bundle = parseExportFile(JSON.stringify([note]));
 
-    expect(bundle).toEqual({ notes: [importedNote], foods: [], medicines: [], doses: [], rawEntries: [] });
+    expect(bundle).toEqual({ notes: [importedNote], foods: [], savedFoods: [], medicines: [], doses: [], rawEntries: [] });
     expect(bundle.foodTargets).toBeUndefined();
   });
 

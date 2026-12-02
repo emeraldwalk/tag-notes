@@ -1,6 +1,7 @@
 import type { Context } from 'hono';
 import type { EntryParse, ParseModelInfo, ParseTryResult, Proposal, ProposalData, RawEntry } from '../../../pwa/src/lib/inbox/types';
 import type { AppEnv } from '../app';
+import { myFoods } from '../foods';
 import { interpretAnswer } from './answer';
 import { modelRef, type ParseModel } from './config';
 import { ANSWER_SCHEMA, buildMessages, MAX_PROMPT_FOODS, type ParseContext } from './prompt';
@@ -55,30 +56,23 @@ export function createParser(db: D1Database, deps: ParseDeps) {
   const findModel = (id: string) => deps.models.find((m) => m.id === id);
 
   async function loadContext(userId: string, entry: { text: string; occurredAt: string; receivedAt: string }): Promise<ParseContext> {
-    const [meds, foods] = await db.batch([
-      db.prepare('SELECT id, name, default_dose FROM medicines WHERE user_id = ? AND active = 1 ORDER BY sort_order, name COLLATE NOCASE').bind(userId),
-      db
-        .prepare(
-          `SELECT name, serving_size, protein, calories, carbs FROM (
-             SELECT *, ROW_NUMBER() OVER (PARTITION BY lower(trim(name)) ORDER BY created_at DESC) AS rn
-             FROM foods WHERE user_id = ?
-           ) WHERE rn = 1 ORDER BY created_at DESC LIMIT ${MAX_PROMPT_FOODS}`,
-        )
-        .bind(userId),
+    const [meds, foods] = await Promise.all([
+      db.prepare('SELECT id, name, default_dose FROM medicines WHERE user_id = ? AND active = 1 ORDER BY sort_order, name COLLATE NOCASE').bind(userId).all(),
+      myFoods(db, userId),
     ]);
     return {
       text: entry.text,
       occurredAt: entry.occurredAt,
       receivedAt: entry.receivedAt,
       timeZone: deps.timeZone,
-      medicines: (meds!.results as { id: string; name: string; default_dose: string | null }[]).map((m) => ({
+      medicines: (meds.results as { id: string; name: string; default_dose: string | null }[]).map((m) => ({
         id: m.id,
         name: m.name,
         ...(m.default_dose ? { defaultDose: m.default_dose } : {}),
       })),
-      foods: (foods!.results as { name: string; serving_size: string | null; protein: number; calories: number; carbs: number }[]).map((f) => ({
+      foods: foods.slice(0, MAX_PROMPT_FOODS).map((f) => ({
         name: f.name,
-        ...(f.serving_size ? { servingSize: f.serving_size } : {}),
+        ...(f.servingSize ? { servingSize: f.servingSize } : {}),
         protein: f.protein,
         calories: f.calories,
         carbs: f.carbs,

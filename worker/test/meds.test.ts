@@ -313,7 +313,7 @@ describe('export / import of medicines and doses', () => {
     // Into a fresh account.
     const fresh = await signIn(h, new Jar(), 'sub-fresh');
     const res = await sendJson(h, fresh, 'POST', '/api/import', file);
-    expect(await res.json()).toEqual({ notes: 0, foods: 0, targets: false, medicines: 0, doses: 0, rawEntries: 0, skipped: 4 });
+    expect(await res.json()).toEqual({ notes: 0, foods: 0, targets: false, savedFoods: 0, medicines: 0, doses: 0, rawEntries: 0, skipped: 4 });
     // The ids are the owner's, so they're skipped; a copy without ids imports.
     const strip = <T extends Row>(rows: T[]) => rows.map(({ id: _id, ...rest }) => rest);
     const copy = { ...file, medicines: strip(file.medicines), doses: strip(file.doses) };

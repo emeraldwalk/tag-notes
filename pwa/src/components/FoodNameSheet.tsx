@@ -1,14 +1,14 @@
 import { createSignal, createUniqueId, onMount, Show } from 'solid-js';
 import { mergesWith, splitServing } from '../lib/foods/names';
-import type { FoodName } from '../lib/foods/types';
+import type { MyFood } from '../lib/foods/types';
 import Field from './Field';
 import Message from './Message';
 import styles from './FoodNameSheet.module.css';
 
 export interface FoodNameSheetProps {
-  food: FoodName;
+  food: MyFood;
   /** All my foods, to warn when the new name is one I already use. */
-  foods: FoodName[];
+  foods: MyFood[];
   /** Resolves when saved (the sheet closes); rejects with a message to show. */
   onSave: (name: string, servingSize: string) => Promise<void>;
   onClose: () => void;

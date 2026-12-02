@@ -9,7 +9,7 @@ import SearchField from '../components/SearchField';
 import { errorMessage } from '../lib/api';
 import { filterFoodsByName } from '../lib/foods/search';
 import { foodStore } from '../lib/foods/store-instance';
-import type { FoodName } from '../lib/foods/types';
+import type { MyFood } from '../lib/foods/types';
 import styles from './MyFoods.module.css';
 
 /**
@@ -17,13 +17,13 @@ import styles from './MyFoods.module.css';
  * entry with that name: what the Recent foods chips and the Inbox parser match against.
  */
 function MyFoods() {
-  const [foods, { refetch }] = createResource(() => foodStore.listNames());
+  const [foods, { refetch }] = createResource(() => foodStore.listMine());
   const [query, setQuery] = createSignal('');
-  const [editing, setEditing] = createSignal<FoodName | undefined>();
+  const [editing, setEditing] = createSignal<MyFood | undefined>();
   const [saved, setSaved] = createSignal<string | undefined>();
   const shown = createMemo(() => filterFoodsByName(foods() ?? [], query()));
 
-  const handleSave = async (food: FoodName, name: string, servingSize: string) => {
+  const handleSave = async (food: MyFood, name: string, servingSize: string) => {
     try {
       const updated = await foodStore.rename(food.name, name, servingSize);
       setSaved(`Updated ${updated} ${updated === 1 ? 'entry' : 'entries'}.`);

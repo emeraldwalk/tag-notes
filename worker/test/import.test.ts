@@ -6,7 +6,7 @@ import { clearData, Jar, send, sendJson, signIn, useHarness } from './harness';
 const h = useHarness();
 beforeEach(clearData);
 
-type Result = { notes: number; foods: number; targets: boolean; medicines: number; doses: number; rawEntries: number; skipped: number };
+type Result = { notes: number; foods: number; targets: boolean; savedFoods: number; medicines: number; doses: number; rawEntries: number; skipped: number };
 const doImport = async (jar: Jar, file: unknown) => {
   const res = await sendJson(h, jar, 'POST', '/api/import', file);
   expect(res.status).toBe(200);
@@ -35,12 +35,13 @@ const v2 = {
     { id: 'f-after', name: 'Later', quantity: 1, protein: 1, calories: 100, carbs: 10, date: '2026-11-24', createdAt: '2026-11-25T06:30:00.000Z' },
   ],
   foodTargets: { protein: 140, calories: 1900 },
+  savedFoods: [{ name: 'Tofu', servingSize: '100g', protein: 8, calories: 76, carbs: 2, createdAt: '2026-11-20T10:00:00.000Z', updatedAt: '2026-11-21T10:00:00.000Z' }],
 };
 
 describe('POST /api/import', () => {
   it('imports a v2 file: notes, foods (with the eatenAt rule) and targets', async () => {
     const jar = await signIn(h, new Jar());
-    expect(await doImport(jar, v2)).toEqual({ notes: 2, foods: 4, targets: true, medicines: 0, doses: 0, rawEntries: 0, skipped: 0 });
+    expect(await doImport(jar, v2)).toEqual({ notes: 2, foods: 4, targets: true, savedFoods: 1, medicines: 0, doses: 0, rawEntries: 0, skipped: 0 });
 
     const all = await notes(jar);
     const old = all.find((n) => n['id'] === 'n-1')!;
@@ -56,6 +57,11 @@ describe('POST /api/import', () => {
     expect(byId['f-same']!['createdAt']).toBe('2026-11-24T14:00:00.000Z');
 
     expect(await (await send(h, jar, '/api/food-targets')).json()).toEqual({ targets: { protein: 140, calories: 1900 } });
+    const saved = ((await (await send(h, jar, '/api/foods/saved')).json()) as { foods: Record<string, unknown>[] }).foods;
+    expect(saved).toEqual([expect.objectContaining({ name: 'Tofu', servingSize: '100g', protein: 8, updatedAt: '2026-11-21T10:00:00.000Z' })]);
+    // Imported again, it's the same food, not a second one.
+    await doImport(jar, v2);
+    expect(((await (await send(h, jar, '/api/foods/saved')).json()) as { foods: unknown[] }).foods).toHaveLength(1);
   });
 
   it('keeps an eatenAt the file has (an export from this app)', async () => {
@@ -67,8 +73,8 @@ describe('POST /api/import', () => {
 
   it('imports a v1 file and a bare array of notes', async () => {
     const jar = await signIn(h, new Jar());
-    expect(await doImport(jar, { app: 'tag-notes', version: 1, notes: [{ id: 'v1', rawText: 'V1\n\n:a' }] })).toEqual({ notes: 1, foods: 0, targets: false, medicines: 0, doses: 0, rawEntries: 0, skipped: 0 });
-    expect(await doImport(jar, [{ id: 'bare', rawText: 'Bare\n\n:b' }])).toEqual({ notes: 1, foods: 0, targets: false, medicines: 0, doses: 0, rawEntries: 0, skipped: 0 });
+    expect(await doImport(jar, { app: 'tag-notes', version: 1, notes: [{ id: 'v1', rawText: 'V1\n\n:a' }] })).toEqual({ notes: 1, foods: 0, targets: false, savedFoods: 0, medicines: 0, doses: 0, rawEntries: 0, skipped: 0 });
+    expect(await doImport(jar, [{ id: 'bare', rawText: 'Bare\n\n:b' }])).toEqual({ notes: 1, foods: 0, targets: false, savedFoods: 0, medicines: 0, doses: 0, rawEntries: 0, skipped: 0 });
     expect((await notes(jar)).map((n) => n['id']).sort()).toEqual(['bare', 'v1']);
     expect(await (await send(h, jar, '/api/food-targets')).json()).toEqual({ targets: null });
   });
@@ -93,7 +99,8 @@ describe('POST /api/import', () => {
       foods: [{ ...v2.foods[0], name: 'Hijacked' }],
       foodTargets: { protein: 1, calories: 1 },
     };
-    expect(await doImport(other, hijack)).toEqual({ notes: 1, foods: 0, targets: true, medicines: 0, doses: 0, rawEntries: 0, skipped: 2 });
+    expect(await doImport(other, hijack)).toEqual({ notes: 1, foods: 0, targets: true, savedFoods: 1, medicines: 0, doses: 0, rawEntries: 0, skipped: 2 });
+    // Saved foods are keyed by name per user, so the other user gets their own Tofu; the owner's is untouched.
 
     expect((await notes(owner)).find((n) => n['id'] === 'n-1')).toMatchObject({ title: 'Old note', tags: ['meds'] });
     expect((await notes(owner, '?tag=evil'))).toEqual([]);

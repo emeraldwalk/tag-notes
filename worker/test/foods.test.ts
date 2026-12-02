@@ -18,7 +18,7 @@ const list = async (jar: Jar, path = '/api/foods') => ((await (await send(h, jar
 describe('foods API signed out', () => {
   it('401s every route', async () => {
     const jar = new Jar();
-    for (const [method, path] of [['GET', '/api/foods'], ['GET', '/api/foods/recent'], ['GET', '/api/foods/names'], ['POST', '/api/foods/rename'], ['POST', '/api/foods'], ['PUT', '/api/foods/x'], ['DELETE', '/api/foods/x'], ['GET', '/api/food-targets'], ['PUT', '/api/food-targets'], ['POST', '/api/import']] as const) {
+    for (const [method, path] of [['GET', '/api/foods'], ['GET', '/api/foods/recent'], ['GET', '/api/foods/names'], ['POST', '/api/foods/rename'], ['GET', '/api/foods/saved'], ['PUT', '/api/foods/saved'], ['DELETE', '/api/foods/saved?name=x'], ['POST', '/api/foods'], ['PUT', '/api/foods/x'], ['DELETE', '/api/foods/x'], ['GET', '/api/food-targets'], ['PUT', '/api/food-targets'], ['POST', '/api/import']] as const) {
       expect((await sendJson(h, jar, method, path, method === 'GET' || method === 'DELETE' ? undefined : {})).status, `${method} ${path}`).toBe(401);
     }
   });
@@ -112,9 +112,58 @@ describe('My Foods', () => {
     await create(jar, { ...oats, name: ' oats ' });
     await create(jar, { ...oats, name: 'Heavy cream (1 tbsp)', servingSize: undefined });
     expect(await list(jar, '/api/foods/names')).toEqual([
-      { name: 'Heavy cream (1 tbsp)', entries: 1 },
-      { name: ' oats ', servingSize: '1 cup', entries: 2 },
+      { name: 'Heavy cream (1 tbsp)', protein: 5, calories: 150, carbs: 27, entries: 1, saved: false, lastAt: expect.any(String) },
+      { name: ' oats ', servingSize: '1 cup', protein: 5, calories: 150, carbs: 27, entries: 2, saved: false, lastAt: expect.any(String) },
     ]);
+  });
+
+  it('defines a food without logging it, once per name, and forgets it', async () => {
+    const jar = await signIn(h, new Jar());
+    const put = (body: Record<string, unknown>) => sendJson(h, jar, 'PUT', '/api/foods/saved', body);
+    expect((await put({ name: ' ', protein: 1, calories: 1, carbs: 1 })).status).toBe(400);
+    expect((await put({ name: 'Tofu', protein: -1, calories: 1, carbs: 1 })).status).toBe(400);
+    const first = await put({ name: ' Tofu ', servingSize: ' 100g ', protein: 8, calories: 76, carbs: 2 });
+    expect(first.status).toBe(200);
+    const tofu = ((await first.json()) as { food: Food }).food;
+    expect(tofu).toMatchObject({ name: 'Tofu', servingSize: '100g', protein: 8, calories: 76, carbs: 2 });
+
+    // The same name, case aside, changes that definition.
+    const again = ((await (await put({ name: 'tofu', protein: 9, calories: 80, carbs: 2 })).json()) as { food: Food }).food;
+    expect(again).toMatchObject({ id: tofu.id, name: 'tofu', protein: 9 });
+    expect(again).not.toHaveProperty('servingSize');
+    expect(await list(jar, '/api/foods')).toEqual([]);
+    expect(await list(jar, '/api/foods/names')).toEqual([
+      { name: 'tofu', protein: 9, calories: 80, carbs: 2, entries: 0, saved: true, lastAt: again.updatedAt },
+    ]);
+    expect((await list(jar, '/api/foods/saved')).map((f) => f.id)).toEqual([tofu.id]);
+
+    const other = await signIn(h, new Jar(), 'sub-other');
+    expect(await list(other, '/api/foods/names')).toEqual([]);
+    expect((await send(h, other, '/api/foods/saved?name=tofu', { method: 'DELETE' })).status).toBe(404);
+
+    expect((await send(h, jar, '/api/foods/saved?name=TOFU', { method: 'DELETE' })).status).toBe(204);
+    expect(await list(jar, '/api/foods/names')).toEqual([]);
+  });
+
+  it('takes a food from whichever is newer, its latest entry or its definition', async () => {
+    const jar = await signIn(h, new Jar());
+    await create(jar, { ...oats, protein: 5 });
+    await sendJson(h, jar, 'PUT', '/api/foods/saved', { name: 'Oats', servingSize: '1/2 cup', protein: 6, calories: 75, carbs: 13 });
+    expect(await list(jar, '/api/foods/names')).toEqual([expect.objectContaining({ servingSize: '1/2 cup', protein: 6, entries: 1, saved: true })]);
+    await create(jar, { ...oats, protein: 7 });
+    expect(await list(jar, '/api/foods/names')).toEqual([expect.objectContaining({ servingSize: '1 cup', protein: 7, entries: 2, saved: true })]);
+  });
+
+  it('renames a definition with its entries, and merges into a food with its own', async () => {
+    const jar = await signIn(h, new Jar());
+    const rename = (body: Record<string, unknown>) => sendJson(h, jar, 'POST', '/api/foods/rename', body);
+    await sendJson(h, jar, 'PUT', '/api/foods/saved', { name: 'Tofu (100g)', protein: 8, calories: 76, carbs: 2 });
+    expect(await (await rename({ from: 'tofu (100g)', name: 'Tofu', servingSize: '100g' })).json()).toEqual({ updated: 0 });
+    expect(await list(jar, '/api/foods/names')).toEqual([expect.objectContaining({ name: 'Tofu', servingSize: '100g', saved: true })]);
+
+    await sendJson(h, jar, 'PUT', '/api/foods/saved', { name: 'Firm tofu', protein: 10, calories: 90, carbs: 2 });
+    expect((await rename({ from: 'Firm tofu', name: 'tofu' })).status).toBe(200);
+    expect((await list(jar, '/api/foods/saved')).map((f) => [f.name, f.protein])).toEqual([['Tofu', 8]]);
   });
 
   it('renames a food and sets its serving size on every entry with that name, keeping their numbers', async () => {

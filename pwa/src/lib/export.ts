@@ -1,6 +1,6 @@
 // Shared with the Worker (worker/src/import.ts and foods.ts validate with these): keep this file free of browser APIs
 // and of imports other than types.
-import type { FoodEntry, FoodTargets, ImportableFoodEntry } from './foods/types';
+import type { FoodEntry, FoodTargets, ImportableFoodEntry, ImportableSavedFood, SavedFood } from './foods/types';
 import type { ImportableRawEntry, RawEntry, RawEntryStatus } from './inbox/types';
 import type { Dose, DoseSource, ImportableDose, ImportableMedicine, Medicine } from './meds/types';
 import type { ImportableNote, Note } from './notes/types';
@@ -16,6 +16,7 @@ export interface ExportFileV2 {
   notes: Note[];
   foods: FoodEntry[];
   foodTargets: FoodTargets;
+  savedFoods: SavedFood[]; // My Foods definitions; absent in older files
   medicines: Medicine[]; // plan 16; absent in older files
   doses: Dose[];
   rawEntries: RawEntry[]; // plan 9; absent in older files
@@ -25,6 +26,7 @@ export interface ImportBundle {
   notes: ImportableNote[];
   foods: ImportableFoodEntry[];
   foodTargets?: FoodTargets; // absent for v1 files and bare arrays
+  savedFoods: ImportableSavedFood[]; // [] when the file has none
   medicines: ImportableMedicine[]; // [] when the file has none
   doses: ImportableDose[];
   rawEntries: ImportableRawEntry[];
@@ -41,6 +43,7 @@ export function buildExportFile(data: {
   notes: Note[];
   foods: FoodEntry[];
   foodTargets: FoodTargets;
+  savedFoods?: SavedFood[];
   medicines?: Medicine[];
   doses?: Dose[];
   rawEntries?: RawEntry[];
@@ -52,6 +55,7 @@ export function buildExportFile(data: {
     notes: data.notes,
     foods: data.foods,
     foodTargets: data.foodTargets,
+    savedFoods: data.savedFoods ?? [],
     medicines: data.medicines ?? [],
     doses: data.doses ?? [],
     rawEntries: data.rawEntries ?? [],
@@ -150,6 +154,31 @@ export function parseFoodEntry(entry: unknown, what: string): ImportableFoodEntr
   };
   if (typeof servingSize === 'string') food.servingSize = servingSize;
   if (typeof eatenAt === 'string') food.eatenAt = eatenAt;
+  return food;
+}
+
+/** Validates one food definition (from a file, or a `PUT /api/foods/saved` body); its numbers are per serving. */
+export function parseSavedFood(entry: unknown, what: string): ImportableSavedFood {
+  const invalid = (field: string, rule: string) =>
+    new InvalidExportFileError(`${what} has an invalid "${field}" (${rule}).`);
+  if (!isRecord(entry)) throw new InvalidExportFileError(`${what} is not an object.`);
+  const name = entry['name'];
+  if (typeof name !== 'string' || name.trim() === '') throw invalid('name', 'expected a non-empty string');
+  const servingSize = entry['servingSize'];
+  if (servingSize !== undefined && servingSize !== null && typeof servingSize !== 'string') {
+    throw invalid('servingSize', 'expected a string');
+  }
+  const food: ImportableSavedFood = { name: name.trim(), protein: 0, calories: 0, carbs: 0 };
+  for (const field of ['protein', 'calories', 'carbs'] as const) {
+    const value = entry[field];
+    if (!isNonNegativeNumber(value)) throw invalid(field, 'expected a number ≥ 0');
+    food[field] = value;
+  }
+  if (typeof servingSize === 'string' && servingSize.trim() !== '') food.servingSize = servingSize.trim();
+  const createdAt = optionalString(entry['createdAt']);
+  const updatedAt = optionalString(entry['updatedAt']);
+  if (createdAt !== undefined) food.createdAt = createdAt;
+  if (updatedAt !== undefined) food.updatedAt = updatedAt;
   return food;
 }
 
@@ -325,7 +354,7 @@ export function parseExportFile(json: string): ImportBundle {
   }
 
   if (Array.isArray(data)) {
-    return { notes: parseNotes(data), foods: [], medicines: [], doses: [], rawEntries: [] };
+    return { notes: parseNotes(data), foods: [], savedFoods: [], medicines: [], doses: [], rawEntries: [] };
   }
 
   if (!isRecord(data) || !Array.isArray(data['notes'])) {
@@ -335,6 +364,7 @@ export function parseExportFile(json: string): ImportBundle {
   const bundle: ImportBundle = {
     notes: parseNotes(data['notes']),
     foods: [],
+    savedFoods: parseArray(data, 'savedFoods', 'Saved food', parseSavedFood),
     medicines: parseArray(data, 'medicines', 'Medicine', parseMedicine),
     doses: parseArray(data, 'doses', 'Dose', parseDose),
     rawEntries: parseArray(data, 'rawEntries', 'Raw entry', parseRawEntry),

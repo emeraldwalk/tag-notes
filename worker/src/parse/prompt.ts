@@ -10,7 +10,7 @@ export interface ParseContext {
   timeZone: string;
   /** Active medicines. */
   medicines: { id: string; name: string; defaultDose?: string }[];
-  /** My distinct foods (latest entry per name), newest first, with the numbers to copy. */
+  /** My Foods (logged and defined, once per name), newest first, with the numbers to copy. */
   foods: { name: string; servingSize?: string; protein: number; calories: number; carbs: number }[];
 }
 

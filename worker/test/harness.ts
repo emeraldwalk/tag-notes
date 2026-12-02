@@ -148,6 +148,7 @@ export async function clearData(): Promise<void> {
     env.DB.prepare('DELETE FROM note_tags'),
     env.DB.prepare('DELETE FROM notes'),
     env.DB.prepare('DELETE FROM foods'),
+    env.DB.prepare('DELETE FROM saved_foods'),
     env.DB.prepare('DELETE FROM food_targets'),
   ]);
 }

@@ -127,8 +127,9 @@ function Settings() {
       setConvertVersion((v) => v + 1);
       await refreshCount();
       const meds = result.medicines + result.doses > 0 ? `, ${result.medicines} medicines, ${result.doses} doses` : '';
+      const saved = result.savedFoods > 0 ? `, ${result.savedFoods} saved foods` : '';
       const inbox = result.rawEntries > 0 ? `, ${result.rawEntries} inbox entries` : '';
-      const counts = `${noteCountText(result.notes)}, ${foodCountText(result.foods)}${meds}${inbox}`;
+      const counts = `${noteCountText(result.notes)}, ${foodCountText(result.foods)}${saved}${meds}${inbox}`;
       const skipped = result.skipped > 0 ? ` Skipped ${result.skipped} that belong to another account.` : '';
       setStatus({
         kind: 'success',

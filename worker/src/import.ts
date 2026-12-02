@@ -5,7 +5,7 @@ import { parseNoteText } from '../../pwa/src/lib/notes/parse';
 import type { ImportableNote } from '../../pwa/src/lib/notes/types';
 import type { AppEnv } from './app';
 import { invalid, localDate, MAX_IMPORT_BYTES, readJson, toIso } from './body';
-import { upsertTargets } from './foods';
+import { savedFoodUpsert, upsertTargets } from './foods';
 import { rewriteTags } from './notes';
 
 /** D1 batch size (plan 8): at most this many statements per `db.batch`. */
@@ -16,6 +16,7 @@ export interface ImportResult {
   notes: number;
   foods: number;
   targets: boolean;
+  savedFoods: number;
   medicines: number;
   doses: number;
   rawEntries: number;
@@ -57,7 +58,7 @@ async function runGroups(db: D1Database, groups: D1PreparedStatement[][]): Promi
 
 /**
  * `POST /api/import`: plan 6's export file (v2, v1 or a bare array of notes), upserted by id for this user, in the
- * order notes, foods, targets, medicines, doses (plan 16), raw entries (plan 9).
+ * order notes, foods, targets, saved foods, medicines, doses (plan 16), raw entries (plan 9).
  */
 export function importApi(db: D1Database, timeZone: string): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
@@ -124,6 +125,11 @@ export function importApi(db: D1Database, timeZone: string): Hono<AppEnv> {
     const foodResults = await runGroups(db, foodGroups);
 
     if (bundle.foodTargets) await upsertTargets(db, sub, bundle.foodTargets).run();
+
+    // Saved foods: one per name, so upserted by name; their ids aren't kept (nothing links to them).
+    const savedResults = await runGroups(db, bundle.savedFoods.map((f) => [
+      savedFoodUpsert(db, sub, { ...f, createdAt: toIso(f.createdAt) ?? now, updatedAt: toIso(f.updatedAt) ?? now }, now),
+    ]));
 
     // Medicines: names are unique per user (case-insensitively), so one whose name is already another of this
     // user's medicines (or earlier in the file) is merged into it rather than inserted. Its doses link by name.
@@ -209,6 +215,7 @@ export function importApi(db: D1Database, timeZone: string): Hono<AppEnv> {
       notes,
       foods,
       targets: Boolean(bundle.foodTargets),
+      savedFoods: savedResults.length,
       medicines: medicinesSaved + mergedMedicines,
       doses,
       rawEntries,
