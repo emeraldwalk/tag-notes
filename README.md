@@ -59,6 +59,13 @@ Claude commits; the owner pushes and holds the Cloudflare credentials. Cloudflar
 The deploy builds the PWA, applies D1 migrations (`worker/migrations/`), and stamps the commit being built
 (`WORKERS_CI_COMMIT_SHA`) into `/api/me` (shown in Settings → Account). Non-production branch builds stay off.
 
+**A push that never builds.** Each push to `main` shows a "Workers Builds: tracker" check on its commit in GitHub.
+If that check stays queued and the commit never shows up under the Worker's Deployments, Cloudflare missed the push
+(seen 2026-12-02). Retrying needs a build to exist, so either push another commit (the next build takes all of
+`main`), or deploy from a checkout of `main`:
+`WORKERS_CI_COMMIT_SHA=$(git rev-parse HEAD) npm run deploy -w tracker-worker` (repo root, after `npm ci`). If new
+pushes keep getting stuck, check the GitHub connection in the Worker's Settings → Builds.
+
 One-time setup (owner):
 
 1. **IdP:** in the console at `https://auth.emeraldwalk.com`, register an app "Tracker" with redirect URI
