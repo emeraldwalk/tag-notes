@@ -11,7 +11,7 @@ import { foodStore } from '../lib/foods/store-instance';
 import { DEFAULT_FOOD_TARGETS, getFoodTargets, todayDateKey } from '../lib/foods/targets';
 import { formatEatenAt } from '../lib/foods/time';
 import { formatDay } from '../lib/meds/time';
-import type { FoodEntry, FoodInput, MyFood } from '../lib/foods/types';
+import type { FoodEntry, FoodInput, MyFood, SavedFoodInput } from '../lib/foods/types';
 import styles from './Food.module.css';
 
 /** Quick-add chips: the foods I logged or defined most recently. The rest are a tap on "+" away. */
@@ -87,6 +87,17 @@ function Food() {
     await refresh();
   };
 
+  /** "Save to My Foods Only": defines the food without logging it. */
+  const handleDefine = async (food: SavedFoodInput) => {
+    try {
+      await foodStore.define(food);
+    } catch (err) {
+      throw new Error(errorMessage(err));
+    }
+    setSavedNote(`Added ${food.name} to My Foods`);
+    await refresh();
+  };
+
   const handleDelete = async (entry: FoodEntry) => {
     try {
       await foodStore.remove(entry.id);
@@ -155,7 +166,7 @@ function Food() {
         <div class={styles.sectionHeader}>
           <h2 class={styles.sectionTitle}>My Foods</h2>
           <A class={styles.sectionAction} href="/food/foods">
-            See All
+            Edit
           </A>
         </div>
         <Show when={myFoods().length > 0} fallback={<Show when={loaded()}><p class={styles.hint}>Foods you log or add in My Foods show here, to log again with a tap.</p></Show>}>
@@ -204,6 +215,7 @@ function Food() {
               food={s.kind === 'add' ? s.food : undefined}
               foods={myFoods()}
               onSave={handleSave}
+              onDefine={handleDefine}
               onDelete={s.kind === 'edit' ? () => handleDelete(s.entry) : undefined}
               onClose={() => setSheet(undefined)}
             />

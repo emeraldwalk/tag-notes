@@ -1,9 +1,9 @@
 import { createMemo, createSignal, For, Show } from 'solid-js';
-import { entryForm, type FoodForm, formTotals, inputFromForm, newEntryForm } from '../lib/foods/form';
+import { entryForm, type FoodForm, foodFromForm, formTotals, inputFromForm, newEntryForm } from '../lib/foods/form';
 import { describeFood } from '../lib/foods/names';
 import { filterFoodsByName } from '../lib/foods/search';
 import { todayDateKey } from '../lib/foods/targets';
-import type { FoodEntry, FoodInput, MyFood } from '../lib/foods/types';
+import type { FoodEntry, FoodInput, MyFood, SavedFoodInput } from '../lib/foods/types';
 import Field from './Field';
 import FoodFields from './FoodFields';
 import ListRow from './ListRow';
@@ -21,6 +21,8 @@ export interface FoodEntrySheetProps {
   foods: MyFood[];
   /** Resolves when saved (the sheet closes); throws an Error to show. */
   onSave: (input: FoodInput) => Promise<void>;
+  /** Adding a new food: saves it to My Foods without logging it. */
+  onDefine?: (food: SavedFoodInput) => Promise<void>;
   /** Editing: deletes the entry. */
   onDelete?: () => Promise<void>;
   onClose: () => void;
@@ -43,6 +45,8 @@ function FoodEntrySheet(props: FoodEntrySheetProps) {
     return q && !props.foods.some((f) => f.name.trim().toLowerCase() === q.toLowerCase()) ? q : undefined;
   });
   const cameFromPicker = !start;
+  /** The form is for a food that isn't one of mine yet ("New Food" in the picker). */
+  const [isNew, setIsNew] = createSignal(false);
 
   const update = (field: keyof FoodForm, value: string) => {
     if (field === 'day' || field === 'time') setWhenTouched(true);
@@ -51,6 +55,7 @@ function FoodEntrySheet(props: FoodEntrySheetProps) {
 
   const pick = (food?: MyFood, name?: string) => {
     setWhenTouched(false);
+    setIsNew(!food);
     setForm({ ...newEntryForm(food), ...(name ? { name } : {}) });
   };
 
@@ -64,6 +69,11 @@ function FoodEntrySheet(props: FoodEntrySheetProps) {
       canSave={Boolean(form()?.name.trim())}
       onSave={() => props.onSave(inputFromForm(form()!, { whenTouched: whenTouched(), editing: props.entry }))}
       back={form() && cameFromPicker ? { label: 'Foods', onClick: () => setForm(undefined) } : undefined}
+      secondary={
+        form() && isNew() && props.onDefine
+          ? { label: 'Save to My Foods Only', run: () => props.onDefine!(foodFromForm(form()!)) }
+          : undefined
+      }
       remove={props.entry && props.onDelete ? { label: 'Delete Entry', confirm: `Delete ${props.entry.name}?`, run: props.onDelete } : undefined}
       onClose={props.onClose}
     >

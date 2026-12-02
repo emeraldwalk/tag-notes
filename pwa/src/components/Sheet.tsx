@@ -13,6 +13,8 @@ export interface SheetProps {
   onSave?: () => Promise<void>;
   /** Replaces Cancel at the top left, e.g. "‹ Foods" back to a picker. */
   back?: { label: string; onClick: () => void };
+  /** A gray button at the bottom: another way to finish (it closes the sheet the same way). */
+  secondary?: { label: string; run: () => Promise<void> };
   /** A red button at the bottom, confirmed first. */
   remove?: { label: string; confirm: string; run: () => Promise<void> };
   /** A fixed tall sheet, for a list that filters as you type (it doesn't jump as it shrinks). */
@@ -94,6 +96,13 @@ function Sheet(props: SheetProps) {
         <div class={styles.body}>
           {props.children}
           <Message kind="error" text={error()} />
+          <Show when={props.secondary}>
+            {(secondary) => (
+              <Button variant="gray" disabled={busy() || props.canSave === false} onClick={() => void run(secondary().run)}>
+                {secondary().label}
+              </Button>
+            )}
+          </Show>
           <Show when={props.remove}>
             {(remove) => (
               <Button
