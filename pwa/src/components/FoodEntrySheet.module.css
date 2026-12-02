@@ -1,0 +1,14 @@
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-s);
+}
+
+/* What the servings add up to, under the fields. */
+.totals {
+  margin: 0;
+  font-size: var(--font-footnote);
+  color: var(--color-secondary);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

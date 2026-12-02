@@ -1,12 +1,13 @@
 import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
 import EmptyState from '../components/EmptyState';
+import FoodEntrySheet from '../components/FoodEntrySheet';
 import ListSection from '../components/ListSection';
 import Message from '../components/Message';
 import Page from '../components/Page';
 import { errorMessage } from '../lib/api';
 import { foodStore } from '../lib/foods/store-instance';
 import { formatEatenAt } from '../lib/foods/time';
-import type { FoodEntry } from '../lib/foods/types';
+import type { FoodEntry, FoodInput } from '../lib/foods/types';
 import styles from './FoodHistory.module.css';
 
 interface DayGroup {
@@ -30,8 +31,9 @@ function FoodHistory() {
   const [entries, setEntries] = createSignal<FoodEntry[]>([]);
   const [loaded, setLoaded] = createSignal(false);
   const [error, setError] = createSignal<string | undefined>();
+  const [editing, setEditing] = createSignal<FoodEntry | undefined>();
 
-  onMount(async () => {
+  const load = async () => {
     try {
       setEntries(await foodStore.list());
     } catch (err) {
@@ -39,7 +41,18 @@ function FoodHistory() {
     } finally {
       setLoaded(true);
     }
-  });
+  };
+  onMount(() => void load());
+
+  /** Runs a change from the sheet, then reloads; a failure is shown in the sheet. */
+  const change = async (action: () => Promise<unknown>) => {
+    try {
+      await action();
+    } catch (err) {
+      throw new Error(errorMessage(err));
+    }
+    await load();
+  };
 
   const groups = createMemo<DayGroup[]>(() => {
     const byDate = new Map<string, FoodEntry[]>();
@@ -78,7 +91,7 @@ function FoodHistory() {
               >
                 <For each={group.entries}>
                   {(entry) => (
-                    <div class={styles.entryRow}>
+                    <button type="button" class={styles.entryRow} onClick={() => setEditing(entry)}>
                       <span class={styles.entryName}>
                         <Show when={entry.eatenAt}>
                           <span class={styles.entryTime}>{formatEatenAt(entry.eatenAt)} </span>
@@ -91,13 +104,27 @@ function FoodHistory() {
                       <span class={styles.entryMacros}>
                         {Math.round(entry.protein * entry.quantity)}g · {Math.round(entry.calories * entry.quantity)} cal
                       </span>
-                    </div>
+                    </button>
                   )}
                 </For>
               </ListSection>
             )}
           </For>
         </Show>
+      </Show>
+      <Show when={editing()}>
+        {(entry) => {
+          const e = entry();
+          return (
+            <FoodEntrySheet
+              entry={e}
+              foods={[]}
+              onSave={(input: FoodInput) => change(() => foodStore.update(e.id, input))}
+              onDelete={() => change(() => foodStore.remove(e.id))}
+              onClose={() => setEditing(undefined)}
+            />
+          );
+        }}
       </Show>
     </Page>
   );

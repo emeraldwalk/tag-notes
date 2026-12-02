@@ -44,36 +44,11 @@
   color: var(--color-secondary);
 }
 
-.formSection {
-  scroll-margin-top: var(--space-l);
-}
 
-.grid3,
-.grid2 {
-  display: grid;
-  gap: var(--space-s);
-}
 
-.grid3 {
-  grid-template-columns: repeat(3, 1fr);
-}
 
-.grid2 {
-  grid-template-columns: 1fr 1fr;
-}
 
-.formActions {
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  gap: var(--space-s);
-}
 
-.recentSection {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
 
 /* The heading with an action at its right end (Edit), like an iOS section header. */
 .sectionHeader {
@@ -103,13 +78,31 @@
   letter-spacing: 0.02em;
 }
 
-.recentList {
+
+
+
+.quickSection {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-s);
+  flex-direction: column;
+  gap: 0.4rem;
 }
 
-.recentChip {
+/* One row of chips that scrolls sideways, edge to edge, so the list below stays in view. */
+.chips {
+  display: flex;
+  gap: var(--space-s);
+  margin: 0 calc(-1 * var(--space-l));
+  padding: 0 var(--space-l);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex: none;
   min-height: 32px;
   padding: 0 var(--space-m);
   border: none;
@@ -117,33 +110,38 @@
   background: var(--color-surface);
   color: var(--color-accent);
   font-size: var(--font-subhead);
+  white-space: nowrap;
 }
 
-.recentChip:active {
+.chip:active {
   background: var(--color-fill);
 }
 
+.hint {
+  margin: 0;
+  padding: 0 var(--space-l);
+  font-size: var(--font-footnote);
+  color: var(--color-secondary);
+}
+
 .row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-}
-
-.rowEditing {
-  background: var(--color-accent-tint);
-}
-
-.rowMain {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.2rem;
+  width: 100%;
   min-width: 0;
-  padding: var(--space-m) 0 var(--space-m) var(--space-l);
+  padding: var(--space-m) var(--space-l);
+  color: inherit;
   background: none;
   border: none;
   text-align: left;
 }
+
+.row:active {
+  background: var(--color-fill);
+}
+
 
 .rowName {
   font-weight: 600;
@@ -165,18 +163,4 @@
   color: var(--color-secondary);
 }
 
-.removeButton {
-  display: grid;
-  place-items: center;
-  width: var(--hit);
-  height: var(--hit);
-  margin-right: var(--space-xs);
-  border: none;
-  background: none;
-  color: var(--color-danger);
-}
 
-.removeButton svg {
-  width: 20px;
-  height: 20px;
-}

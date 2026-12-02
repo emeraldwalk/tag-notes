@@ -1,0 +1,20 @@
+.note {
+  margin: 0;
+  font-size: var(--font-footnote);
+  color: var(--color-secondary);
+}
+
+.warning {
+  color: var(--color-warning-text);
+}
+
+/* "Move “1 tbsp” to Serving size": a small inline action under the fields, like a suggestion. */
+.suggest {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font-size: var(--font-footnote);
+  cursor: pointer;
+}

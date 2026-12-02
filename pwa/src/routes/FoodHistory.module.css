@@ -3,8 +3,17 @@
   justify-content: space-between;
   align-items: baseline;
   gap: var(--space-s);
+  width: 100%;
   min-height: var(--hit);
   padding: var(--space-m) var(--space-l);
+  color: inherit;
+  background: none;
+  border: none;
+  text-align: left;
+}
+
+.entryRow:active {
+  background: var(--color-fill);
 }
 
 .entryName {
