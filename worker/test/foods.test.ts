@@ -38,6 +38,8 @@ describe('foods API signed in', () => {
 
     expect((await list(jar, '/api/foods?date=2026-11-24')).map((f) => f.id)).toEqual([food.id]);
     expect((await list(jar)).map((f) => f.id).sort()).toEqual([food.id, noTime.id].sort());
+    expect((await list(jar, '/api/foods?since=2026-11-24')).map((f) => f.id)).toEqual([food.id]);
+    expect((await list(jar, '/api/foods?since=2026-11-23')).map((f) => f.id).sort()).toEqual([food.id, noTime.id].sort());
 
     const res = await sendJson(h, jar, 'PUT', `/api/foods/${food.id}`, { ...oats, quantity: 2, eatenAt: '2026-11-24T09:30:00-06:00' });
     expect(res.status).toBe(200);
@@ -89,6 +91,7 @@ describe('foods API signed in', () => {
       expect(await res.json()).toMatchObject({ error: 'invalid', detail: expect.any(String) });
     }
     expect((await send(h, jar, '/api/foods?date=yesterday')).status).toBe(400);
+    expect((await send(h, jar, '/api/foods?since=yesterday')).status).toBe(400);
     expect((await sendJson(h, jar, 'POST', '/api/foods', { ...oats, name: 'x'.repeat(70 * 1024) })).status).toBe(413);
   });
 

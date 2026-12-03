@@ -1,6 +1,7 @@
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import Button from '../components/Button';
 import CaptureBox from '../components/CaptureBox';
+import FoodSuggestions from '../components/FoodSuggestions';
 import TodaySummary from '../components/TodaySummary';
 import EmptyState from '../components/EmptyState';
 import ListSection from '../components/ListSection';
@@ -167,6 +168,7 @@ function Inbox(props: InboxProps) {
     >
       <Show when={isNewView()}>
         <CaptureBox onSave={handleSave} autofocus />
+        <FoodSuggestions version={logged()} onLogged={() => setLogged((n) => n + 1)} />
         <TodaySummary version={logged()} />
       </Show>
 

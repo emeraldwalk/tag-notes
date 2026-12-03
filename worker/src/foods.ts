@@ -171,9 +171,14 @@ export function foodsApi(db: D1Database): Hono<AppEnv> {
     const sub = c.var.session.sub;
     const date = c.req.query('date');
     if (date !== undefined && !DATE_KEY.test(date)) return invalid('date must be YYYY-MM-DD.');
+    // `since`: every entry on that day or later (Today's suggestions read the last couple of weeks).
+    const since = c.req.query('since');
+    if (since !== undefined && !DATE_KEY.test(since)) return invalid('since must be YYYY-MM-DD.');
     const stmt = date
       ? db.prepare(`SELECT ${COLUMNS} FROM foods WHERE user_id = ? AND date = ? ${ORDER}`).bind(sub, date)
-      : db.prepare(`SELECT ${COLUMNS} FROM foods WHERE user_id = ? ${ORDER}`).bind(sub);
+      : since
+        ? db.prepare(`SELECT ${COLUMNS} FROM foods WHERE user_id = ? AND date >= ? ${ORDER}`).bind(sub, since)
+        : db.prepare(`SELECT ${COLUMNS} FROM foods WHERE user_id = ? ${ORDER}`).bind(sub);
     const { results } = await stmt.all<FoodRow>();
     return c.json({ foods: results.map(toFood) }, 200, noStore);
   });

@@ -111,9 +111,10 @@ describe('HTTP food store and targets', () => {
   };
 
   it('uses the food routes', async () => {
-    answers.push(json({ foods: [food] }), json({ foods: [food] }), json({ foods: [food] }), json({ food }, 201), json({ food }));
+    answers.push(json({ foods: [food] }), json({ foods: [food] }), json({ foods: [food] }), json({ foods: [food] }), json({ food }, 201), json({ food }));
     expect(await store.list()).toEqual([food]);
     expect(await store.listByDate('2026-11-24')).toEqual([food]);
+    expect(await store.listSince('2026-11-20')).toEqual([food]);
     expect(await store.listRecentDistinct()).toEqual([food]);
     const { id: _id, createdAt: _c, ...input } = food;
     expect(await store.create(input)).toEqual(food);
@@ -121,11 +122,12 @@ describe('HTTP food store and targets', () => {
     expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
       'GET /api/foods',
       'GET /api/foods?date=2026-11-24',
+      'GET /api/foods?since=2026-11-20',
       'GET /api/foods/recent',
       'POST /api/foods',
       'PUT /api/foods/f1',
     ]);
-    expect(calls[3]!.body).toEqual(input);
+    expect(calls[4]!.body).toEqual(input);
   });
 
   it('reads targets, defaulting when the server has none, and saves them', async () => {

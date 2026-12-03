@@ -74,6 +74,8 @@ export type ImportableSavedFood = SavedFoodInput & { createdAt?: string; updated
 export interface FoodStore {
   list(): Promise<FoodEntry[]>;
   listByDate(date: string): Promise<FoodEntry[]>;
+  /** Every entry on `date` (YYYY-MM-DD) or later, newest first. */
+  listSince(date: string): Promise<FoodEntry[]>;
   create(entry: FoodInput): Promise<FoodEntry>;
   update(id: string, entry: FoodInput): Promise<FoodEntry>;
   remove(id: string): Promise<void>;

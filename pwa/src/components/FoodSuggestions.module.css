@@ -1,0 +1,73 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.title {
+  margin: 0;
+  padding: 0 var(--space-l);
+  font-size: var(--font-footnote);
+  font-weight: 400;
+  color: var(--color-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* One row of chips that scrolls sideways, edge to edge. */
+.chips {
+  display: flex;
+  gap: var(--space-s);
+  margin: 0 calc(-1 * var(--space-l));
+  padding: 0 var(--space-l);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex: none;
+  min-height: 32px;
+  padding: 0 var(--space-m);
+  border: none;
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-accent);
+  font-size: var(--font-subhead);
+  white-space: nowrap;
+}
+
+.chip:active {
+  background: var(--color-fill);
+}
+
+.usual {
+  color: var(--color-secondary);
+}
+
+/* Like a parsed entry's proposals. */
+.proposals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+  padding: var(--space-s) var(--space-m);
+  border-radius: var(--radius-control);
+  background: var(--color-fill);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  justify-content: flex-end;
+}

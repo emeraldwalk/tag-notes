@@ -10,6 +10,9 @@ export function createHttpFoodStore(): FoodStore {
     async listByDate(date) {
       return (await api<{ foods: FoodEntry[] }>(`/foods?date=${encodeURIComponent(date)}`)).foods;
     },
+    async listSince(date) {
+      return (await api<{ foods: FoodEntry[] }>(`/foods?since=${encodeURIComponent(date)}`)).foods;
+    },
     async create(entry) {
       return (await api<{ food: FoodEntry }>('/foods', { method: 'POST', body: entry })).food;
     },
